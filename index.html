@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Barney</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--felt:light-dark(#6b1a2b,#3e0f19);--felt2:light-dark(#561322,#2c0a12);--rail:light-dark(#3a0c16,#1c060b);--ink:#fff6ee;--mute:#e9c9cf;--gold:#f5b82e;--card:#fffdfa;--red:#c8102e;--black:#141414;--blue:#2a4bd7}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--felt2)}
+body{margin:0;background:radial-gradient(120% 60vh at 50% 30vh,var(--felt),var(--felt2));color:var(--ink);font:16px/1.5 Outfit,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+h1,h2,h3{font-family:"Alfa Slab One",Georgia,serif;font-weight:400;line-height:1.05;margin:0}
+button{font:inherit;cursor:pointer;border:0;border-radius:12px;min-height:44px;padding:10px 18px;font-weight:800;background:var(--gold);color:#2a0710}
+button.ghost{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 2px #ffffff55}
+button:disabled{opacity:.4;cursor:not-allowed}
+button:focus-visible,input:focus-visible,.c:focus-visible{outline:3px solid #fff;outline-offset:2px}
+input{font:inherit;font-size:16px;min-height:44px;padding:8px 12px;border-radius:10px;border:2px solid #ffffff44;background:#00000033;color:var(--ink);width:100%}
+input::placeholder{color:#ffffff88}
+.wrap{max-width:1100px;margin:0 auto;padding:16px}
+header{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 16px;background:var(--rail);border-bottom:3px solid var(--gold)}
+header h1{font-size:32px;color:var(--gold);letter-spacing:.5px}
+header .sp{flex:1}
+.tag{background:#00000044;border-radius:999px;padding:4px 12px;font-weight:600;font-size:14px}
+.muted{color:var(--mute)}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#111;color:#fff;padding:10px 16px;border-radius:10px;z-index:50;max-width:90vw}
+
+/* cards */
+.c{position:relative;width:var(--w,74px);aspect-ratio:5/7;background:var(--card);border-radius:9px;box-shadow:0 2px 0 #0003,0 6px 14px #0004;color:var(--black);flex:none;user-select:none;transition:transform .15s}
+.c.r{color:var(--red)}
+.c .k{position:absolute;left:6px;top:4px;font-weight:800;font-size:calc(var(--w,74px)*.24);line-height:1;text-align:center}
+.c .k i{display:block;font-style:normal;font-size:.85em}
+.c .k.b{left:auto;top:auto;right:6px;bottom:4px;transform:rotate(180deg)}
+.c .m{position:absolute;inset:0;display:grid;place-items:center;font-size:calc(var(--w,74px)*.5)}
+.c.back{background:repeating-linear-gradient(45deg,#f5b82e 0 6px,#e09e10 6px 12px);border:4px solid #fff}
+.c.back::after{content:"B";position:absolute;inset:0;display:grid;place-items:center;font:calc(var(--w,74px)*.45)/1 "Alfa Slab One",serif;color:#6b1a2b}
+.c.sel{transform:translateY(-16px);box-shadow:0 0 0 3px var(--gold),0 10px 20px #0006}
+.c.pick{cursor:pointer;box-shadow:0 0 0 3px #fff,0 6px 14px #0006}
+.c.pick:hover{transform:translateY(-6px)}
+.minis.peek{--w:34px}.minis.peek .c{margin-left:-4px}.minis.peek .c .k{font-size:10px;left:3px;top:2px}.minis.peek .c .k.b{display:none}.minis.peek .c .m{font-size:15px;padding-top:6px}
+button.on{background:#ffffff26}
+.c.empty{background:transparent;border:2px dashed #ffffff55;box-shadow:none}
+button.c{padding:0;min-height:0;border-radius:9px;font-weight:400}
+
+/* table */
+.opps{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-bottom:14px}
+.opp{background:#00000030;border-radius:14px;padding:10px 12px;min-width:130px;text-align:center;border:2px solid transparent}
+.opp.now{border-color:var(--gold);background:#f5b82e22}
+.opp b{display:block;font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.minis{display:flex;justify-content:center;margin:6px 0 2px;--w:22px}
+.minis .c{margin-left:-10px;border-width:2px}.minis .c:first-child{margin-left:0}
+.minis .c::after{display:none}
+.center{display:flex;gap:28px;justify-content:center;align-items:flex-end;flex-wrap:wrap;padding:18px;border-radius:24px;background:#00000022;box-shadow:inset 0 0 0 2px #ffffff14;min-height:190px}
+.pile{display:flex;flex-direction:column;align-items:center;gap:8px}
+.pile .lbl{font-size:14px;color:var(--mute);text-align:center}
+.fan{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;--w:78px}
+.deckbtn{background:none;padding:0;min-height:0;border-radius:9px}
+.deckbtn .c{--w:78px}
+.deckbtn:not(:disabled) .c{box-shadow:0 0 0 3px #fff,0 6px 14px #0006}
+.status{text-align:center;margin:16px 0 6px;font-size:20px;font-weight:800;min-height:30px}
+.status .gold{color:var(--gold)}
+.me{background:var(--rail);border-radius:22px;padding:18px 14px 16px;margin-top:10px;box-shadow:0 -4px 0 #00000033 inset}
+.hand{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;padding-top:18px;--w:clamp(58px,15vw,92px)}
+.bar{display:flex;gap:10px;justify-content:center;align-items:center;flex-wrap:wrap;margin-top:16px}
+.pts{font-size:15px;color:var(--mute)}
+.pts strong{font-size:26px;color:var(--ink);font-family:"Alfa Slab One",serif;font-weight:400}
+.barney{background:#fff;color:var(--felt);font-family:"Alfa Slab One",serif;font-weight:400;font-size:20px;padding:10px 24px}
+.hint{text-align:center;color:var(--mute);font-size:14px;margin-top:10px;min-height:21px}
+
+.grid2{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:16px;margin-top:18px}
+@media(max-width:760px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.panel{background:#00000030;border-radius:16px;padding:16px}
+.panel h3{font-size:20px;margin-bottom:10px;color:var(--gold)}
+.sc{display:grid;grid-template-columns:minmax(0,7em) minmax(0,1fr) 3.2em;gap:10px;align-items:center;margin:8px 0}
+.sc .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.track{position:relative;height:14px;background:#00000044;border-radius:7px;overflow:hidden}
+.track span{position:absolute;inset:0 auto 0 0;background:var(--gold);border-radius:7px}
+.track i{position:absolute;top:0;bottom:0;width:2px;background:#ffffff66}
+.sc .v{text-align:right;font-weight:800;font-variant-numeric:tabular-nums}
+.log{list-style:none;margin:0;padding:0;font-size:15px}
+.log li{padding:5px 0;border-bottom:1px solid #ffffff18}
+.log li:first-child{color:var(--ink);font-weight:600}
+.log li:not(:first-child){color:var(--mute)}
+
+/* home */
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;align-items:center;padding:28px 0}
+@media(max-width:760px){.hero{grid-template-columns:minmax(0,1fr)}}
+.hero h2{font-size:clamp(40px,8vw,72px);color:var(--gold)}
+.hero p{font-size:18px;max-width:34em}
+.spread{position:relative;height:260px}
+.spread .c{position:absolute;left:50%;top:30px;--w:120px;transform-origin:50% 120%}
+.cards2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+@media(max-width:760px){.cards2{grid-template-columns:minmax(0,1fr)}}
+.box{background:var(--rail);border-radius:20px;padding:20px;display:flex;flex-direction:column;gap:12px}
+.box h3{font-size:24px}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row>input{flex:1 1 160px}
+.names{display:flex;flex-direction:column;gap:8px}
+.names .row input{flex:1}
+.names .row button{flex:none}
+.code{font-family:"Alfa Slab One",serif;font-size:56px;letter-spacing:8px;color:var(--gold);line-height:1}
+.plist{list-style:none;padding:0;margin:0}.plist li{padding:8px 0;border-bottom:1px solid #ffffff1c;font-weight:600}
+details.rules{margin-top:20px}
+details.rules summary{cursor:pointer;font-weight:800;font-size:18px;min-height:44px;display:flex;align-items:center}
+.rules ol{padding-left:1.3em;max-width:70ch}.rules li{margin:6px 0}
+
+/* overlay */
+.ov{position:fixed;inset:0;background:#120307cc;z-index:40;display:grid;place-items:center;padding:16px;overflow:auto}
+.modal{background:var(--felt);border:3px solid var(--gold);border-radius:22px;padding:20px;width:min(720px,100%);max-height:calc(100vh - 32px);overflow:auto}
+.modal h2{font-size:clamp(30px,6vw,44px);color:var(--gold);margin-bottom:6px}
+.res{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 14px;align-items:center;padding:12px 0;border-bottom:1px solid #ffffff22}
+.res .h{display:flex;gap:4px;flex-wrap:wrap;--w:40px;margin-top:6px}
+.res .h .c .k{font-size:11px;left:3px;top:2px}.res .h .c .k.b{display:none}.res .h .c .m{font-size:18px;padding-top:6px}
+.res .t{text-align:right;font-variant-numeric:tabular-nums}
+.res .t big{font-family:"Alfa Slab One",serif;font-size:26px;display:block}
+.pen{color:#ffd0d6;font-weight:800}
+.half{color:var(--gold);font-weight:800}
+.cover{text-align:center}
+.cover h2{font-size:44px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.banner{position:sticky;top:0;z-index:30;background:var(--gold);color:#2a0710;font-weight:800;text-align:center;padding:8px 12px}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#7be08a;margin-right:6px;vertical-align:middle}.dot.off{background:#888}
+</style>
+</head>
+<body>
+<header>
+  <h1>Barney</h1>
+  <span class="sp"></span>
+  <span id="hdr"></span>
+</header>
+<div id="banner" class="banner" hidden></div>
+<main class="wrap" id="app">
+  <p class="muted">Shuffling the deck…</p>
+</main>
+<div id="ovl"></div>
+<div id="toast" class="toast" hidden></div>
+<script src="peerjs.min.js"></script>
+<script>
+{
+/* ---------- cards & rules ---------- */
+const SUITS={S:'♠',H:'♥',D:'♦',C:'♣'};
+const RN={1:'A',11:'J',12:'Q',13:'K'};
+const rk=c=>parseInt(c,10);
+const st=c=>c.slice(-1);
+const val=c=>{const r=rk(c);return r===1?1:r>10?10:r};
+const poss=n=>n==='You'?'your':n+'’s';
+const sum=h=>h.reduce((a,c)=>a+val(c),0);
+const label=c=>(RN[rk(c)]||rk(c))+SUITS[st(c)];
+const sortHand=h=>[...h].sort((a,b)=>rk(a)-rk(b)||'SHDC'.indexOf(st(a))-'SHDC'.indexOf(st(b)));
+const LIMIT=11,PENALTY=40,END=200,HALVES=[50,100,150,200];
+
+function shuffle(a){a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function newDeck(){const d=[];for(const s of 'SHDC')for(let r=1;r<=13;r++)d.push(r+s);return shuffle(d)}
+
+/* what kind of discard is this? null = not allowed */
+function kind(cards){
+  const n=cards.length;if(!n)return null;
+  if(n===1)return 'single';
+  const rs=cards.map(rk).sort((a,b)=>a-b);
+  if(rs.every(r=>r===rs[0]))return n===2?'pair':n===3?'three of a kind':'four of a kind';
+  if(n>=4&&cards.every(c=>st(c)===st(cards[0])))return n===4?'four of a suit':'five of a suit';
+  if(n>=3&&rs.every((r,i)=>i===0||r===rs[i-1]+1))return 'run';
+  return null;
+}
+
+/* ---------- engine: pure functions on a plain state object ---------- */
+const clone=o=>JSON.parse(JSON.stringify(o));
+function newGame(players){
+  const s={v:1,status:'playing',order:players.map(p=>p.id),names:{},totals:{},round:0,starter:-1,log:[]};
+  s.bots={};players.forEach(p=>{s.names[p.id]=p.name;s.totals[p.id]=0;if(p.bot)s.bots[p.id]=true});
+  return deal(s);
+}
+function deal(s0){
+  const s=clone(s0);const deck=newDeck();
+  s.round++;s.starter=(s.starter+1)%s.order.length;s.turn=s.starter;
+  s.hands={};s.order.forEach(id=>s.hands[id]=deck.splice(0,5));
+  s.prev=[deck.pop()];s.prevBy=null;s.dead=[];s.deck=deck;s.status='playing';s.result=null;
+  s.log=['Round '+s.round+' dealt. '+s.names[s.order[s.turn]]+' goes first.'];
+  return s;
+}
+function playTurn(s0,id,discard,take){
+  const s=clone(s0);const h=s.hands[id];
+  discard.forEach(c=>h.splice(h.indexOf(c),1));
+  let got,from;
+  if(take==='deck'){
+    got=s.deck.pop();from='the deck';
+  }else{
+    got=take;s.prev.splice(s.prev.indexOf(take),1);from=(s.prevBy?poss(s.names[s.prevBy]):'the starting')+' discard';
+  }
+  h.push(got);
+  s.dead.push(...s.prev);s.prev=discard;s.prevBy=id;
+  s.turn=(s.turn+1)%s.order.length;
+  s.log=[s.names[id]+' threw '+discard.map(label).join(' ')+' and took '+(take==='deck'?'from the deck':label(got)+' from '+from)+'.',...s.log].slice(0,8);
+  if(!s.deck.length)return endRound(s,null);
+  return s;
+}
+/* id = who called Barney, or null when the deck ran out */
+function endRound(s0,id){
+  const s=clone(s0);
+  const pts={};s.order.forEach(p=>pts[p]=sum(s.hands[p]));
+  const beaten=id?s.order.filter(p=>p!==id&&pts[p]<=pts[id]).length:0;
+  const penalty=beaten*PENALTY;
+  const rows=s.order.map(p=>{
+    const before=s.totals[p];
+    // successful caller: 0. Failed caller: only the penalty, and everyone tied or lower scores 0.
+    const add=!id?pts[p]:p===id?penalty:(beaten&&pts[p]<=pts[id])?0:pts[p];
+    let after=before+add,halved=false;
+    if(add>0&&HALVES.includes(after)){after=after/2;halved=true}
+    s.totals[p]=after;
+    return {id:p,hand:sortHand(s.hands[p]),pts:pts[p],penalty:p===id?penalty:0,add,before,after,halved};
+  });
+  const over=s.order.some(p=>s.totals[p]>=END);
+  const low=Math.min(...s.order.map(p=>s.totals[p]));
+  s.result={caller:id,beaten,rows,winners:over?s.order.filter(p=>s.totals[p]===low):[]};
+  s.status=over?'over':'roundover';
+  s.log=[(id?s.names[id]+' called Barney with '+pts[id]+'!':'The deck ran out. Everyone scores their hand.'),...s.log].slice(0,8);
+  return s;
+}
+function rematch(s0){const s=clone(s0);s.order.forEach(p=>s.totals[p]=0);s.round=0;s.starter=-1;return deal(s)}
+
+/* ---------- computer players ---------- */
+const isBot=(s,id)=>!!(s&&s.bots&&s.bots[id]);
+const BOT_NAMES=['Rosie','Dex','Mabel','Otis','Pearl','Gus','Ivy'];
+function combos(h){const out=[];for(let m=1;m<(1<<h.length);m++){const d=h.filter((_,i)=>m>>i&1);if(kind(d))out.push(d)}return out}
+function botMove(s,id){
+  const h=s.hands[id];const pts=sum(h);
+  const fewest=Math.min(...s.order.filter(p=>p!==id).map(p=>s.hands[p].length));
+  // call Barney when very low, braver if rivals still hold lots of cards or the deck is nearly gone
+  let dare=fewest<=2?3:fewest<=3?5:8;
+  if(s.deck.length<6)dare=LIMIT;
+  if(pts<=dare)return {t:'barney'};
+  const DECK=6.5;let best=null;
+  for(const d of combos(h)){
+    const rest=h.filter(c=>!d.includes(c));const base=sum(rest);
+    const opts=[['deck',DECK],...s.prev.map(c=>[c,val(c)*(rest.some(x=>rk(x)===rk(c))?.4:1)])];
+    for(const [take,v] of opts){
+      const score=base+v-d.length*.3;
+      if(!best||score<best.score)best={score,discard:d,take};
+    }
+  }
+  return {t:'turn',discard:best.discard,take:best.take};
+}
+function scheduleBot(){
+  if(mode!=='local'||!S||S.status!=='playing'||!isBot(S,S.order[S.turn])||scheduleBot.s===S)return;
+  const s=scheduleBot.s=S,id=S.order[S.turn];
+  setTimeout(()=>{if(S!==s||mode!=='local')return;const a=botMove(S,id);act(a)},1200);
+}
+
+/* ---------- app state ---------- */
+const app=document.getElementById('app'),ovl=document.getElementById('ovl'),hdr=document.getElementById('hdr'),banner=document.getElementById('banner');
+let mode=null;          // 'local' | 'online' | null (home)
+let S=null;             // game state (online guests hold a view with other hands hidden)
+let ui={sel:[],pending:null,revealed:false,busy:false};
+let myName='';
+let peer=null;
+let net={role:null,code:null,conns:{},lobby:[],online:[],hostConn:null,status:'',error:false};
+const esc=v=>String(v??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+function toast(t){const el=document.getElementById('toast');el.textContent=t;el.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>el.hidden=true,3500)}
+const me=store.get('barney-id')||(()=>{const id='u'+Math.random().toString(36).slice(2,10);store.set('barney-id',id);return id})();
+
+/* ---------- card html ---------- */
+function cardHTML(c,cls='',attrs=''){
+  if(!c)return `<div class="c empty ${cls}"></div>`;
+  const r=(st(c)==='H'||st(c)==='D')?' r':'';const n=RN[rk(c)]||rk(c);const s=SUITS[st(c)];
+  return `<div class="c${r} ${cls}" ${attrs} aria-label="${esc(label(c))}"><span class="k">${n}<i>${s}</i></span><span class="m">${s}</span><span class="k b">${n}<i>${s}</i></span></div>`;
+}
+const backHTML=(cls='')=>`<div class="c back ${cls}"></div>`;
+
+/* ---------- home ---------- */
+function renderHome(){
+  mode=null;S=null;hdr.innerHTML='';ovl.innerHTML='';banner.hidden=true;
+  const saved=store.get('barney-local');
+  const hosted=store.get('barney-host');
+  const joined=store.get('barney-room');
+  const hashCode=(location.hash.slice(1).toUpperCase().match(/^[A-Z]{4}$/)||[''])[0];
+  const fan=['1S','12H','5D','5C','7H'];
+  app.innerHTML=`
+  <section class="hero">
+    <div>
+      <h2>Lowest hand wins.</h2>
+      <p>Throw cards each turn, pick one up, and shave your hand down. Hit ${LIMIT} points or fewer and you can call <b>Barney</b>, but only if you're sure nobody's lower.</p>
+    </div>
+    <div class="spread" aria-hidden="true">${fan.map((c,i)=>cardHTML(c,'',`style="transform:translateX(-50%) rotate(${(i-2)*12}deg)"`)).join('')}</div>
+  </section>
+  <section class="cards2">
+    <div class="box">
+      <h3>Play online</h3>
+      <p class="muted" style="margin:0">One person creates a room and keeps this page open; that phone runs the game. Everyone else joins with the code on their own phone. Nobody needs an account.</p>
+      <label for="nick">Your name at the table</label>
+      <input id="nick" maxlength="16" value="${esc(myName)}" placeholder="e.g. Sam">
+      <div class="row"><input id="joincode" maxlength="4" placeholder="Room code" value="${esc(hashCode)}" autocapitalize="characters" style="text-transform:uppercase"><button id="join">Join</button></div>
+      <button id="create" class="${hashCode?'ghost':''}">Create a room</button>
+      ${hosted?`<button class="ghost" id="rehost">Reopen my room ${esc(hosted.code)}</button>`:''}
+      ${joined&&!hosted?`<button class="ghost" id="rejoin">Rejoin room ${esc(joined)}</button>`:''}
+    </div>
+    <div class="box">
+      <h3>On this device</h3>
+      <p class="muted" style="margin:0">Play against the computer, or pass one phone around the table. Tap Person/Computer to choose who sits in each seat.</p>
+      <button id="vsbots">Me vs 3 computers</button>
+      <div class="names" id="names"></div>
+      <div class="row"><button id="addp" class="ghost">Add player</button><button id="startl">Start game</button></div>
+      ${saved?`<button id="resume" class="ghost">Resume saved game (round ${saved.round})</button>`:''}
+    </div>
+  </section>
+  ${rulesHTML()}`;
+  const names=(store.get('barney-names')||['Player 1','Player 2','Player 3']).map(n=>typeof n==='string'?{name:n,bot:false}:n);
+  const nb=document.getElementById('names');
+  const drawNames=list=>{nb.innerHTML=list.map((n,i)=>`<div class="row"><input value="${esc(n.name)}" maxlength="16" aria-label="Player ${i+1} name"><button class="ghost${n.bot?' on':''}" data-bot="${i}" aria-pressed="${!!n.bot}">${n.bot?'Computer':'Person'}</button><button class="ghost" data-rm="${i}" aria-label="Remove player ${i+1}" ${list.length<=2?'disabled':''}>✕</button></div>`).join('')};
+  const readNames=()=>[...nb.querySelectorAll('.row')].map((r,i)=>({name:r.querySelector('input').value.trim()||('Player '+(i+1)),bot:r.querySelector('[data-bot]').getAttribute('aria-pressed')==='true'}));
+  drawNames(names);
+  nb.onclick=e=>{const l=readNames();const t=e.target.closest('[data-bot]');if(t){const p=l[+t.dataset.bot];p.bot=!p.bot;if(p.bot&&/^Player \d+$/.test(p.name))p.name=BOT_NAMES[+t.dataset.bot%BOT_NAMES.length];return drawNames(l)}const b=e.target.closest('[data-rm]');if(!b)return;l.splice(+b.dataset.rm,1);drawNames(l)};
+  document.getElementById('addp').onclick=()=>{const l=readNames();if(l.length>=8)return toast('Up to 8 players.');l.push({name:'Player '+(l.length+1),bot:false});drawNames(l)};
+  document.getElementById('startl').onclick=()=>{const l=readNames();if(l.every(p=>p.bot))return toast('At least one seat needs to be a person.');store.set('barney-names',l);startLocal(newGame(l.map((n,i)=>({id:'p'+i,name:n.name,bot:n.bot}))))};
+  document.getElementById('vsbots').onclick=()=>startLocal(newGame([{id:'p0',name:(myName||'You').slice(0,16)},...BOT_NAMES.slice(0,3).map((n,i)=>({id:'p'+(i+1),name:n,bot:true}))]));
+  const rs=document.getElementById('resume');if(rs)rs.onclick=()=>startLocal(saved);
+  document.getElementById('create').onclick=()=>hostRoom(newCode());
+  document.getElementById('join').onclick=()=>joinRoom(document.getElementById('joincode').value.trim().toUpperCase());
+  document.getElementById('joincode').onkeydown=e=>{if(e.key==='Enter')document.getElementById('join').click()};
+  const rh=document.getElementById('rehost');if(rh)rh.onclick=()=>hostRoom(hosted.code,hosted);
+  const rj=document.getElementById('rejoin');if(rj)rj.onclick=()=>joinRoom(joined);
+}
+function rulesHTML(){return `<details class="rules"><summary>How to play Barney</summary><ol>
+<li>Standard 52-card deck. Everyone starts with 5 cards; one card is flipped face up to start the discard.</li>
+<li>On your turn, first <b>discard</b> one or more cards: a single card, a pair (or three or four of a kind), a run of 3 or more in a row (A-2-3 … J-Q-K, any suits), or 4 or 5 cards of the same suit.</li>
+<li>Then <b>pick up</b> one card: the top of the deck, or any one card from the previous player's discard.</li>
+<li>Points: number cards at face value, face cards 10, aces 1. Lowest hand is best.</li>
+<li>At the start of your turn, if your hand is ${LIMIT} points or fewer, you may call <b>Barney</b> instead of discarding. The round ends.</li>
+<li>If the caller has the lowest hand outright, they score 0 for the round. Everyone else adds their hand to their total.</li>
+<li>If the caller isn't strictly lowest, they score a ${PENALTY}-point penalty for every player who is lower or tied, instead of their hand. Those players score 0; everyone else adds their hand.</li>
+<li>If the last card is drawn from the deck before anyone calls Barney, the round ends and everyone adds their hand to their total.</li>
+<li>Land exactly on 50, 100, 150 or 200 and your score is halved, to 25, 50, 75 or 100.</li>
+<li>The game ends when someone reaches ${END} or more. Lowest total wins.</li>
+</ol></details>`}
+
+/* ---------- moves: one function decides what any action does ---------- */
+function apply(s,pid,a,isHost){
+  if(!s||!a)return null;
+  const cur=s.order[s.turn];
+  if(a.t==='turn'&&s.status==='playing'&&cur===pid){
+    const h=s.hands[pid];const d=Array.isArray(a.discard)?a.discard.map(String):[];
+    if(new Set(d).size!==d.length||!d.every(c=>h.includes(c))||!kind(d))return null;
+    if(a.take==='deck'){if(!s.deck.length)return null}else if(!s.prev.includes(a.take))return null;
+    return playTurn(s,pid,d,a.take);
+  }
+  if(a.t==='barney'&&s.status==='playing'&&cur===pid&&sum(s.hands[pid])<=LIMIT)return endRound(s,pid);
+  if(a.t==='next'&&isHost&&s.status!=='playing')return s.status==='over'?rematch(s):deal(s);
+  return null;
+}
+function setState(next,prev=S){
+  const changed=!prev||next.turn!==prev.turn||next.status!==prev.status||next.round!==prev.round;
+  S=next;ui.busy=false;
+  if(changed){ui.sel=[];ui.pending=null;if(mode==='local')ui.revealed=false}
+  render();
+}
+function act(a){
+  if(mode==='local'){
+    const next=apply(S,S.order[S.turn],a,true);if(!next)return;
+    if(next.status==='over')store.del('barney-local');else store.set('barney-local',next);
+    return setState(next);
+  }
+  if(net.role==='host')return hostApply(me,a);
+  if(!net.hostConn||!net.hostConn.open)return toast('Not connected to the host right now.');
+  ui.busy=true;render();net.hostConn.send(a);
+  clearTimeout(act.t);act.t=setTimeout(()=>{if(ui.busy){ui.busy=false;render();toast('No answer from the host. Try again.')}},8000);
+}
+
+/* ---------- local (pass and play) ---------- */
+function startLocal(s){mode='local';S=null;ui={sel:[],pending:null,revealed:false,busy:false};store.set('barney-local',s);setState(s)}
+
+/* ---------- online: the host's phone runs the game, guests connect to it ---------- */
+const params=new URLSearchParams(location.search);
+const PEER_OPTS=(()=>{const p=params.get('peer');if(!p)return {debug:0};const [host,port]=p.split(':');return {host,port:+port||9000,path:'/',secure:false,debug:0}})();
+const PREFIX='barney-cardgame-room-';
+const CODECH='ABCDEFGHJKLMNPQRSTUVWXYZ';
+function newCode(){let c='';for(let i=0;i<4;i++)c+=CODECH[Math.floor(Math.random()*CODECH.length)];return c}
+function nick(){const v=(document.getElementById('nick')?.value||'').trim().slice(0,16);if(v){myName=v;store.set('barney-nick',v)}return myName||'Player'}
+function noPeer(){if(window.Peer)return false;toast('Couldn’t load the connection library. Check your internet and reload.');return true}
+function closePeer(){if(peer){try{peer.destroy()}catch(e){}}peer=null}
+
+function hostRoom(code,resume){
+  if(noPeer())return;
+  const name=nick();closePeer();
+  mode='online';ui={sel:[],pending:null,revealed:false,busy:false};
+  net={role:'host',code,conns:{},lobby:resume?.lobby||[{id:me,name}],online:[],hostConn:null,status:'Opening room '+code+'…',error:false};
+  S=resume?.S||null;
+  render();
+  const p=peer=new Peer(PREFIX+code,PEER_OPTS);
+  p.on('open',()=>{if(peer!==p)return;net.status='';saveHost();render()});
+  p.on('connection',c=>{
+    c.on('data',m=>onHostMsg(c,m));
+    c.on('close',()=>{if(c.pid&&net.conns[c.pid]===c){delete net.conns[c.pid];broadcast()}});
+  });
+  p.on('disconnected',()=>{if(peer===p&&!p.destroyed){try{p.reconnect()}catch(e){}}});
+  p.on('error',e=>{
+    if(peer!==p)return;
+    if(e.type==='unavailable-id'){
+      if(resume){net.status='Reopening room '+code+'… (this can take up to a minute)';render();closePeer();setTimeout(()=>{if(mode==='online'&&net.role==='host'&&!peer)hostRoom(code,resume)},5000)}
+      else{closePeer();hostRoom(newCode())}
+    }else if(e.type==='peer-unavailable'){/* a guest left mid-connect */}
+    else{net.status='Connection trouble ('+e.type+'). Check your internet.';net.error=true;render()}
+  });
+}
+function saveHost(){store.set('barney-host',{code:net.code,S,lobby:net.lobby})}
+function onHostMsg(c,m){
+  if(!m||typeof m!=='object')return;
+  if(m.t==='hello'){
+    const id=String(m.id||'').slice(0,24);const name=String(m.name||'Player').trim().slice(0,16)||'Player';
+    if(!id||id===me)return;
+    if(!S){
+      const p=net.lobby.find(x=>x.id===id);
+      if(p)p.name=name;
+      else{if(net.lobby.length>=8){c.send({t:'full'});return}net.lobby.push({id,name})}
+    }
+    c.pid=id;net.conns[id]=c;saveHost();broadcast();return;
+  }
+  if(c.pid)hostApply(c.pid,m);
+}
+function hostApply(pid,a){
+  const next=apply(S,pid,a,pid===me);
+  if(!next){if(pid!==me)net.conns[pid]?.send(msgFor(pid));return}
+  const prev=S;S=next;saveHost();broadcast(prev);
+}
+function viewFor(pid){
+  const v=clone(S);
+  for(const id of v.order)if(id!==pid)v.hands[id]=v.hands[id].map(()=>'X');
+  v.deck=v.deck.map(()=>'X');v.dead=[];
+  return v;
+}
+function msgFor(pid){
+  const online=[me,...Object.keys(net.conns)];
+  return S?{t:'state',s:viewFor(pid),code:net.code,online}:{t:'lobby',players:net.lobby,code:net.code,online};
+}
+function broadcast(prev=S){
+  net.online=[me,...Object.keys(net.conns)];
+  for(const [id,c] of Object.entries(net.conns))if(c.open){try{c.send(msgFor(id))}catch(e){}}
+  if(S)setState(S,prev);else render();
+}
+function hostStart(){
+  if(net.lobby.length<2)return;
+  S=newGame(net.lobby.slice(0,8));saveHost();broadcast(null);
+}
+
+function joinRoom(code){
+  if(!/^[A-Z]{4}$/.test(code))return toast('Room codes are 4 letters.');
+  if(noPeer())return;
+  nick();closePeer();
+  mode='online';S=null;ui={sel:[],pending:null,revealed:false,busy:false};
+  net={role:'guest',code,conns:{},lobby:[],online:[],hostConn:null,status:'Connecting to room '+code+'…',error:false,tries:0};
+  render();
+  const p=peer=new Peer(undefined,PEER_OPTS);
+  const connect=()=>{
+    if(peer!==p||p.destroyed)return;
+    const c=p.connect(PREFIX+code,{reliable:true});net.hostConn=c;
+    c.on('open',()=>{net.status='';net.error=false;net.tries=0;c.send({t:'hello',id:me,name:myName||'Player'});store.set('barney-room',code);render()});
+    c.on('data',m=>{
+      if(!m||typeof m!=='object')return;
+      if(m.online)net.online=m.online;
+      if(m.t==='lobby'){net.lobby=Array.isArray(m.players)?m.players:[];S=null;render()}
+      else if(m.t==='state'&&m.s)setState(m.s);
+      else if(m.t==='full'){net.status='That room is full (8 players).';net.error=true;render()}
+    });
+    c.on('close',()=>{if(peer!==p||net.hostConn!==c)return;net.status='Lost the host. Reconnecting…';render();setTimeout(connect,3000)});
+  };
+  net.retry=connect;
+  p.on('open',connect);
+  p.on('disconnected',()=>{if(peer===p&&!p.destroyed){try{p.reconnect()}catch(e){}}});
+  p.on('error',e=>{
+    if(peer!==p)return;
+    if(e.type==='peer-unavailable'){
+      net.tries++;
+      net.status=net.tries>3?'Room '+code+' isn’t open. Check the code, and that the host still has Barney open on their phone.':'Looking for room '+code+'…';
+      net.error=net.tries>3;render();
+      if(!net.error)setTimeout(connect,2500);
+    }else{net.status='Connection trouble ('+e.type+'). Check your internet.';net.error=true;render()}
+  });
+}
+function leaveRoom(){closePeer();if(net.role==='host')store.del('barney-host');else store.del('barney-room');net={role:null,code:null,conns:{},lobby:[],online:[],hostConn:null,status:''};renderHome()}
+
+function renderWait(){
+  hdr.innerHTML=`<span class="tag">Room ${esc(net.code)}</span>`;
+  app.innerHTML=`<section class="box" style="margin-top:24px;align-items:flex-start"><h3>${esc(net.status||'Joining room '+net.code+'…')}</h3>
+  ${net.error?`<div class="row"><button id="retry">Try again</button><button class="ghost" id="back">Back</button></div>`:`<button class="ghost" id="back">Cancel</button>`}</section>`;
+  document.getElementById('back').onclick=leaveRoom;
+  const r=document.getElementById('retry');if(r)r.onclick=()=>net.role==='host'?hostRoom(net.code,{S,lobby:net.lobby}):joinRoom(net.code);
+}
+function renderLobby(){
+  const host=net.role==='host';
+  const link=location.origin+location.pathname+'#'+net.code;
+  hdr.innerHTML=`<span class="tag">Room ${esc(net.code)}</span>`;
+  const players=net.lobby;
+  app.innerHTML=`<section class="cards2" style="margin-top:20px">
+    <div class="box"><span class="muted">Room code</span><div class="code">${esc(net.code)}</div>
+    <p class="muted" style="margin:0">Send friends this link, or have them open Barney and enter the code.</p>
+    <div class="row"><input id="link" readonly value="${esc(link)}" aria-label="Invite link"><button class="ghost" id="copy">Copy</button></div>
+    ${host?'<p class="muted" style="margin:0">Keep this page open while you play: your phone is running the game.</p>':''}
+    <button class="ghost" id="leave">${host?'Close room':'Leave room'}</button></div>
+    <div class="box"><h3>At the table (${players.length})</h3>
+    <ul class="plist">${players.map((p,i)=>`<li><span class="dot ${net.online.includes(p.id)||p.id===me&&host?'':'off'}"></span>${esc(p.name)}${i===0?' <span class="muted">· host</span>':''}${p.id===me?' <span class="muted">· you</span>':''}</li>`).join('')}</ul>
+    ${host?`<button id="go" ${players.length<2?'disabled':''}>Deal the cards</button><span class="muted">${players.length<2?'Waiting for at least one more player.':'2 to 8 players.'}</span>`:'<p class="muted">Waiting for the host to deal.</p>'}
+    </div></section>${rulesHTML()}`;
+  document.getElementById('leave').onclick=leaveRoom;
+  document.getElementById('copy').onclick=()=>{const i=document.getElementById('link');i.select();(navigator.clipboard?.writeText(link)||Promise.reject()).then(()=>toast('Link copied.'),()=>{try{document.execCommand('copy');toast('Link copied.')}catch(e){toast('Select the link and copy it.')}})};
+  const go=document.getElementById('go');if(go)go.onclick=hostStart;
+}
+
+/* ---------- table ---------- */
+function render(){
+  if(mode==='online'){
+    banner.hidden=!(S&&net.status);banner.textContent=net.status;
+    if(!S&&(net.status||(net.role==='guest'&&!net.lobby.length)))return renderWait();
+    if(!S)return renderLobby();
+  }else banner.hidden=true;
+  if(!S)return renderHome();
+  const cur=S.order[S.turn];
+  const humans=S.order.filter(id=>!isBot(S,id));
+  const botTurn=mode==='local'&&isBot(S,cur);
+  const viewer=mode==='local'?(botTurn?(humans.length===1?humans[0]:null):cur):me;
+  const seated=S.order.includes(viewer);
+  const myTurn=S.status==='playing'&&cur===viewer&&!ui.busy;
+  const hidden=mode==='local'&&!botTurn&&humans.length>1&&!ui.revealed&&S.status==='playing';
+  const hand=seated?sortHand(S.hands[viewer]):[];
+  const remaining=ui.pending?hand.filter(c=>!ui.pending.includes(c)):hand;
+
+  hdr.innerHTML=(mode==='online'?`<span class="tag">Room ${esc(net.code)}</span> `:'')+`<span class="tag">Round ${S.round}</span> ${mode==='local'&&S.order.some(id=>isBot(S,id))?`<button class="ghost${ui.peek?' on':''}" id="peek" aria-pressed="${!!ui.peek}" style="min-height:36px;padding:4px 12px">${ui.peek?'Hide':'Peek at'} computer hands</button> `:''}<button class="ghost" id="quit" style="min-height:36px;padding:4px 12px">Leave</button>`;
+
+  const opps=S.order.filter(id=>mode==='online'||botTurn?id!==viewer:id!==cur||hidden);
+  const prevName=S.prevBy?(S.prevBy===viewer?'Your discard':esc(poss(S.names[S.prevBy]))+' discard'):'Starting card';
+  const canPick=myTurn&&!!ui.pending&&!hidden;
+  const deckLeft=S.deck.length;
+
+  let status;
+  if(S.status!=='playing')status='Round over';
+  else if(botTurn)status='<span class="gold">'+esc(S.names[cur])+'</span> is thinking…';
+  else if(ui.busy)status='Sending…';
+  else if(myTurn&&!hidden)status=ui.pending?'<span class="gold">Pick up</span> a card from the deck or the discard':'<span class="gold">Your turn.</span> Choose cards to throw';
+  else if(hidden)status='Pass to <span class="gold">'+esc(S.names[cur])+'</span>';
+  else status='Waiting for <span class="gold">'+esc(S.names[cur])+'</span>…';
+
+  const k=kind(ui.sel);
+  const pts=seated?sum(hand):0;
+  const away=id=>mode==='online'&&!net.online.includes(id);
+  app.innerHTML=`
+  <div class="opps">${opps.map(id=>`<div class="opp ${id===cur&&S.status==='playing'?'now':''}"><b>${esc(S.names[id])}${isBot(S,id)?' <span class="muted" style="font-weight:400">· computer</span>':''}</b><div class="minis${ui.peek&&isBot(S,id)?' peek':''}">${ui.peek&&isBot(S,id)?sortHand(S.hands[id]).map(c=>cardHTML(c)).join(''):S.hands[id].map(()=>backHTML()).join('')}</div><span class="muted">${S.totals[id]} pts${away(id)?' · away':''}</span></div>`).join('')}</div>
+  <div class="center">
+    <div class="pile"><button class="deckbtn" id="deck" ${canPick&&deckLeft?'':'disabled'} aria-label="Draw from the deck">${deckLeft?backHTML():cardHTML(null)}</button><span class="lbl">Deck · ${deckLeft}</span></div>
+    <div class="pile"><div class="fan" style="${S.prev.length>3?'--w:58px':''}">${S.prev.map(c=>canPick?`<button class="deckbtn" data-take="${esc(c)}" aria-label="Take ${esc(label(c))}">${cardHTML(c,'pick')}</button>`:cardHTML(c)).join('')||cardHTML(null)}</div><span class="lbl">${prevName}</span></div>
+    ${ui.pending?`<div class="pile"><div class="fan" style="--w:60px">${ui.pending.map(c=>cardHTML(c)).join('')}</div><span class="lbl">You’re throwing</span></div>`:''}
+  </div>
+  <div class="status">${status}</div>
+  ${seated?`<div class="me">
+    ${hidden?`<div class="cover"><p class="muted">Only ${esc(S.names[cur])} should look.</p><button id="reveal">I’m ${esc(S.names[cur])}: show my hand</button></div>`:`
+    <div class="hand" id="hand">${remaining.map(c=>myTurn&&!ui.pending?`<button class="deckbtn" data-c="${esc(c)}" aria-pressed="${ui.sel.includes(c)}">${cardHTML(c,ui.sel.includes(c)?'sel':'')}</button>`:cardHTML(c)).join('')}</div>
+    <div class="bar">
+      <span class="pts">${mode==='local'&&humans.length>1?esc(poss(S.names[viewer]))+' hand':'Your hand'} <strong>${pts}</strong></span>
+      ${myTurn&&!ui.pending?`<button id="throw" ${k?'':'disabled'}>${k?'Throw '+k:'Throw'}</button>
+      <button class="barney" id="barney" ${pts<=LIMIT?'':'disabled'}>Barney!</button>`:''}
+      ${myTurn&&ui.pending?`<button class="ghost" id="undo">Take back</button>`:''}
+    </div>
+    <div class="hint">${myTurn&&!ui.pending?(ui.sel.length&&!k?'That combination isn’t allowed. Try a pair, a run of 3+, or 4 or 5 of one suit.':pts<=LIMIT?'You’re at '+pts+'. You can call Barney now, or keep playing.':'Get to '+LIMIT+' or fewer to call Barney.'):''}</div>`}
+  </div>`:(mode==='local'?'':`<p class="muted" style="text-align:center">You’re watching this game.</p>`)}
+  <div class="grid2">
+    <div class="panel"><h3>Race to ${END}</h3>${scoreHTML()}</div>
+    <div class="panel"><h3>Table talk</h3><ul class="log">${S.log.map(l=>`<li>${esc(l)}</li>`).join('')}</ul></div>
+  </div>
+  ${rulesHTML()}`;
+
+  const pk=document.getElementById('peek');if(pk)pk.onclick=()=>{ui.peek=!ui.peek;render()};
+  document.getElementById('quit').onclick=()=>{if(mode==='online'){if(net.role==='host'){quitAsk();return}leaveRoom()}else renderHome()};
+  const rv=document.getElementById('reveal');if(rv)rv.onclick=()=>{ui.revealed=true;render()};
+  const hd=document.getElementById('hand');
+  if(hd)hd.onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;const c=b.dataset.c;ui.sel=ui.sel.includes(c)?ui.sel.filter(x=>x!==c):[...ui.sel,c];render()};
+  const th=document.getElementById('throw');if(th)th.onclick=()=>{if(!kind(ui.sel))return;ui.pending=[...ui.sel];ui.sel=[];render()};
+  const un=document.getElementById('undo');if(un)un.onclick=()=>{ui.sel=ui.pending;ui.pending=null;render()};
+  const ba=document.getElementById('barney');if(ba)ba.onclick=()=>act({t:'barney'});
+  const dk=document.getElementById('deck');if(dk)dk.onclick=()=>act({t:'turn',discard:ui.pending,take:'deck'});
+  app.querySelectorAll('[data-take]').forEach(b=>b.onclick=()=>act({t:'turn',discard:ui.pending,take:b.dataset.take}));
+  renderResult();
+  scheduleBot();
+}
+function quitAsk(){
+  ovl.innerHTML=`<div class="ov" role="dialog" aria-modal="true"><div class="modal"><h2>Close the room?</h2><p>Your phone is running this game. If you close it, everyone else is disconnected. You can reopen it from the home screen to carry on.</p><div class="bar"><button id="qy">Close room</button><button class="ghost" id="qn">Keep playing</button></div></div></div>`;
+  document.getElementById('qn').onclick=()=>render();
+  document.getElementById('qy').onclick=()=>{closePeer();net.role=null;mode=null;renderHome()};
+}
+function scoreHTML(){
+  return S.order.map(id=>{const t=S.totals[id];return `<div class="sc"><span class="nm">${esc(S.names[id])}${mode==='online'&&id===me?' (you)':''}</span><div class="track">${HALVES.slice(0,3).map(h=>`<i style="left:${h/END*100}%"></i>`).join('')}<span style="width:${Math.min(100,t/END*100)}%"></span></div><span class="v">${t}</span></div>`}).join('')+`<p class="muted" style="font-size:14px;margin:8px 0 0">Ticks mark 50, 100 and 150. Land on one exactly and you're halved.</p>`;
+}
+function renderResult(){
+  if(S.status==='playing'||!S.result){ovl.innerHTML='';return}
+  const r=S.result;const caller=esc(S.names[r.caller]);
+  const over=S.status==='over';
+  const canDeal=mode==='local'||net.role==='host';
+  const head=over?`${r.winners.map(w=>esc(S.names[w])).join(' & ')} win${r.winners.length>1?'':'s'}!`:r.caller?'Barney!':'Deck’s out';
+  const sub=!r.caller?'The deck ran out before anyone called Barney. Everyone scores their hand.':r.beaten?`${caller} called it but ${caller==='You'?'weren’t':'wasn’t'} lowest: +${r.beaten*PENALTY} penalty, and anyone tied or lower scores 0.`:`${caller} called it and ${caller==='You'?'were lowest, so you score':'was lowest, so they score'} 0 this round.`;
+  ovl.innerHTML=`<div class="ov" role="dialog" aria-modal="true" aria-labelledby="rh"><div class="modal">
+    <h2 id="rh">${head}</h2><p class="muted" style="margin-top:0">${over?'Final scores after round '+S.round+'. ':''}${sub}</p>
+    ${[...r.rows].sort((a,b)=>a.pts-b.pts).map(x=>`<div class="res"><div><b>${esc(S.names[x.id])}</b>${x.id===r.caller?' <span class="muted">· called Barney</span>':''}<div class="h">${x.hand.map(c=>cardHTML(c)).join('')}</div></div>
+      <div class="t"><span class="muted">hand ${x.pts}</span>${x.penalty?` <span class="pen">penalty +${x.penalty}</span>`:''}${x.add===0?' <span class="half">scores 0</span>':''}<big>${x.after}</big>${x.halved?`<span class="half">halved from ${x.after*2}</span>`:`<span class="muted">was ${x.before}</span>`}</div></div>`).join('')}
+    <div class="bar">${canDeal?`<button id="next" ${ui.busy?'disabled':''}>${over?'Play again':'Deal round '+(S.round+1)}</button>`:`<span class="muted">Waiting for the host to deal…</span>`}<button class="ghost" id="home">Leave table</button></div>
+  </div></div>`;
+  const nx=document.getElementById('next');if(nx)nx.onclick=()=>act({t:'next'});
+  document.getElementById('home').onclick=()=>{if(mode==='online'){if(net.role==='host')return quitAsk();leaveRoom()}else{if(over)store.del('barney-local');renderHome()}};
+}
+
+/* ---------- boot ---------- */
+myName=store.get('barney-nick')||'';
+renderHome();
+}
+</script>
+</body>
+</html>
