@@ -75,6 +75,36 @@ button.c{padding:0;min-height:0;border-radius:9px;font-weight:400}
 .panel h3{font-size:20px;margin-bottom:10px;color:var(--gold)}
 .sc{display:grid;grid-template-columns:minmax(0,7em) minmax(0,1fr) 3.2em;gap:10px;align-items:center;margin:8px 0}
 .sc .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.fuse{position:relative;height:14px;border-radius:7px;background:linear-gradient(90deg,#2e8b57 0%,#e0b020 55%,#e5482f 85%,#ff1f3d 100%);overflow:hidden}
+.fuse .cover{position:absolute;inset:0 0 0 auto;background:#1b0509;opacity:.85}
+.fuse i{position:absolute;top:0;bottom:0;width:2px;background:#ffffffaa;z-index:1}
+.sc .nm small{display:block;font-size:12px;font-weight:400;color:var(--mute);line-height:1.2}
+.board{overflow-x:auto;border-radius:12px;background:var(--rail)}
+.ls{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+.ls th,.ls td{padding:8px 7px;text-align:center;border-bottom:1px solid #ffffff1f;white-space:nowrap}
+.ls th{font-size:13px;color:var(--mute);font-weight:600}
+.ls td:first-child,.ls th:first-child{text-align:left;position:sticky;left:0;background:var(--rail);font-weight:700;padding-left:10px;max-width:7em;overflow:hidden;text-overflow:ellipsis}
+.ls .tot{font-family:"Alfa Slab One",serif;font-size:19px;border-left:2px solid #ffffff33;position:sticky;right:0;background:var(--rail)}
+.ls .p{color:#ff5a6e;font-weight:800}.ls .h{color:#5fe08a;font-weight:800}.ls .b{color:var(--gold);font-weight:800}
+.ls small{display:block;font-size:11px;font-weight:600;line-height:1.1;margin-top:2px}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--mute);margin-top:8px}
+.legend b.p{color:#ff5a6e}.legend b.h{color:#5fe08a}.legend b.b{color:var(--gold)}
+.halfnote{font-size:14px;color:var(--mute)}.halfnote.hit{color:#5fe08a;font-weight:800}
+.slide{position:relative;flex:1 1 100%;max-width:340px;height:56px;border-radius:28px;background:#ffffff1c;box-shadow:inset 0 0 0 2px #ffffff40;touch-action:none;user-select:none;-webkit-user-select:none}
+.slide .lbl{position:absolute;inset:0;display:grid;place-items:center;color:var(--ink);font-weight:600;padding-left:44px;pointer-events:none}
+.slide .knob{position:absolute;left:4px;top:4px;width:48px;height:48px;min-height:0;padding:0;border-radius:50%;background:#fff;color:var(--felt);display:grid;place-items:center;font-family:"Alfa Slab One",serif;font-weight:400;font-size:22px;cursor:grab;touch-action:none}
+.slide.done .lbl{opacity:0}
+.res.penrow{background:linear-gradient(90deg,#c8102e66,transparent);border-radius:10px;padding-left:8px}
+.res.halfrow{background:linear-gradient(90deg,#1f9d5566,transparent);border-radius:10px;padding-left:8px}
+.stamp{display:inline-block;white-space:nowrap;margin-top:8px;font-family:"Alfa Slab One",serif;font-size:15px;padding:3px 10px;border:3px solid;border-radius:8px;transform:rotate(-6deg)}
+.stamp.p{color:#ff8b99;border-color:#ff8b99}.stamp.h{color:#5fe08a;border-color:#5fe08a}
+.go .stamp{animation:stamp .45s cubic-bezier(.2,1.6,.5,1) both .2s}.go .stamp.h{animation-delay:.7s}
+@keyframes stamp{0%{opacity:0;transform:rotate(-6deg) scale(2.4)}100%{opacity:1;transform:rotate(-6deg) scale(1)}}
+.emo{display:inline-block;margin-right:4px}
+.go .shake{animation:shake .5s ease-in-out 4}
+.go .dance{animation:dance .6s ease-in-out 5}
+@keyframes shake{0%,100%{transform:rotate(0)}25%{transform:rotate(-18deg)}75%{transform:rotate(18deg)}}
+@keyframes dance{0%,100%{transform:translateY(0) rotate(0)}25%{transform:translateY(-8px) rotate(-12deg)}75%{transform:translateY(-8px) rotate(12deg)}}
 .track{position:relative;height:14px;background:#00000044;border-radius:7px;overflow:hidden}
 .track span{position:absolute;inset:0 auto 0 0;background:var(--gold);border-radius:7px}
 .track i{position:absolute;top:0;bottom:0;width:2px;background:#ffffff66}
@@ -116,6 +146,7 @@ details.rules summary{cursor:pointer;font-weight:800;font-size:18px;min-height:4
 .res .t big{font-family:"Alfa Slab One",serif;font-size:26px;display:block}
 .pen{color:#ffd0d6;font-weight:800}
 .half{color:var(--gold);font-weight:800}
+.res .t .half{color:#5fe08a}
 .cover{text-align:center}
 .cover h2{font-size:44px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -167,7 +198,7 @@ function kind(cards){
 /* ---------- engine: pure functions on a plain state object ---------- */
 const clone=o=>JSON.parse(JSON.stringify(o));
 function newGame(players){
-  const s={v:1,status:'playing',order:players.map(p=>p.id),names:{},totals:{},round:0,starter:-1,log:[]};
+  const s={v:1,status:'playing',order:players.map(p=>p.id),names:{},totals:{},round:0,starter:-1,log:[],history:[]};
   s.bots={};players.forEach(p=>{s.names[p.id]=p.name;s.totals[p.id]=0;if(p.bot)s.bots[p.id]=true});
   return deal(s);
 }
@@ -213,11 +244,15 @@ function endRound(s0,id){
   const over=s.order.some(p=>s.totals[p]>=END);
   const low=Math.min(...s.order.map(p=>s.totals[p]));
   s.result={caller:id,beaten,rows,winners:over?s.order.filter(p=>s.totals[p]===low):[]};
+  // one entry per round for the scoreline: a = points added, t = total after, f = p(enalty) h(alved) b(arney made)
+  const cells={};rows.forEach(x=>cells[x.id]={a:x.add,t:x.after,f:(x.penalty?'p':'')+(x.halved?'h':'')+(x.id===id&&!beaten?'b':'')});
+  s.history=[...(s.history||[]),{d:!id,c:cells}];
   s.status=over?'over':'roundover';
   s.log=[(id?s.names[id]+' called Barney with '+pts[id]+'!':'The deck ran out. Everyone scores their hand.'),...s.log].slice(0,8);
   return s;
 }
-function rematch(s0){const s=clone(s0);s.order.forEach(p=>s.totals[p]=0);s.round=0;s.starter=-1;return deal(s)}
+function rematch(s0){const s=clone(s0);s.order.forEach(p=>s.totals[p]=0);s.round=0;s.starter=-1;s.history=[];return deal(s)}
+const nextHalf=t=>HALVES.find(h=>h>t);
 
 /* ---------- computer players ---------- */
 const isBot=(s,id)=>!!(s&&s.bots&&s.bots[id]);
@@ -554,16 +589,18 @@ function render(){
     <div class="hand" id="hand">${remaining.map(c=>myTurn&&!ui.pending?`<button class="deckbtn" data-c="${esc(c)}" aria-pressed="${ui.sel.includes(c)}">${cardHTML(c,ui.sel.includes(c)?'sel':'')}</button>`:cardHTML(c)).join('')}</div>
     <div class="bar">
       <span class="pts">${mode==='local'&&humans.length>1?esc(poss(S.names[viewer]))+' hand':'Your hand'} <strong>${pts}</strong></span>
+      ${halfNote(viewer,pts)}
       ${myTurn&&!ui.pending?`<button id="throw" ${k?'':'disabled'}>${k?'Throw '+k:'Throw'}</button>
-      <button class="barney" id="barney" ${pts<=LIMIT?'':'disabled'}>Barney!</button>`:''}
+      ${pts<=LIMIT?`<div class="slide" id="barney"><span class="lbl">Slide to call Barney</span><button class="knob" aria-label="Slide to call Barney. On a keyboard, press the right arrow 4 times.">B</button></div>`:''}`:''}
       ${myTurn&&ui.pending?`<button class="ghost" id="undo">Take back</button>`:''}
     </div>
-    <div class="hint">${myTurn&&!ui.pending?(ui.sel.length&&!k?'That combination isn’t allowed. Try a pair, a run of 3+, or 4 or 5 of one suit.':pts<=LIMIT?'You’re at '+pts+'. You can call Barney now, or keep playing.':'Get to '+LIMIT+' or fewer to call Barney.'):''}</div>`}
+    <div class="hint">${myTurn&&!ui.pending?(ui.sel.length&&!k?'That combination isn’t allowed. Try a pair, a run of 3+, or 4 or 5 of one suit.':pts<=LIMIT?'You’re at '+pts+'. Slide to call Barney, or keep playing.':'Get to '+LIMIT+' or fewer to call Barney.'):''}</div>`}
   </div>`:(mode==='local'?'':`<p class="muted" style="text-align:center">You’re watching this game.</p>`)}
   <div class="grid2">
-    <div class="panel"><h3>Race to ${END}</h3>${scoreHTML()}</div>
+    <div class="panel"><h3>Road to Ruin</h3>${scoreHTML()}</div>
     <div class="panel"><h3>Table talk</h3><ul class="log">${S.log.map(l=>`<li>${esc(l)}</li>`).join('')}</ul></div>
   </div>
+  ${(S.history||[]).length?`<div class="panel" style="margin-top:16px"><h3>Scoreline</h3>${lineHTML()}</div>`:''}
   ${rulesHTML()}`;
 
   const pk=document.getElementById('peek');if(pk)pk.onclick=()=>{ui.peek=!ui.peek;render()};
@@ -573,9 +610,10 @@ function render(){
   if(hd)hd.onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;const c=b.dataset.c;ui.sel=ui.sel.includes(c)?ui.sel.filter(x=>x!==c):[...ui.sel,c];render()};
   const th=document.getElementById('throw');if(th)th.onclick=()=>{if(!kind(ui.sel))return;ui.pending=[...ui.sel];ui.sel=[];render()};
   const un=document.getElementById('undo');if(un)un.onclick=()=>{ui.sel=ui.pending;ui.pending=null;render()};
-  const ba=document.getElementById('barney');if(ba)ba.onclick=()=>act({t:'barney'});
+  const ba=document.getElementById('barney');if(ba)wireSlide(ba,()=>act({t:'barney'}));
   const dk=document.getElementById('deck');if(dk)dk.onclick=()=>act({t:'turn',discard:ui.pending,take:'deck'});
   app.querySelectorAll('[data-take]').forEach(b=>b.onclick=()=>act({t:'turn',discard:ui.pending,take:b.dataset.take}));
+  app.querySelectorAll('.board').forEach(b=>b.scrollLeft=b.scrollWidth);
   renderResult();
   scheduleBot();
 }
@@ -585,7 +623,34 @@ function quitAsk(){
   document.getElementById('qy').onclick=()=>{closePeer();net.role=null;mode=null;renderHome()};
 }
 function scoreHTML(){
-  return S.order.map(id=>{const t=S.totals[id];return `<div class="sc"><span class="nm">${esc(S.names[id])}${mode==='online'&&id===me?' (you)':''}</span><div class="track">${HALVES.slice(0,3).map(h=>`<i style="left:${h/END*100}%"></i>`).join('')}<span style="width:${Math.min(100,t/END*100)}%"></span></div><span class="v">${t}</span></div>`}).join('')+`<p class="muted" style="font-size:14px;margin:8px 0 0">Ticks mark 50, 100 and 150. Land on one exactly and you're halved.</p>`;
+  return S.order.map(id=>{const t=S.totals[id];const h=nextHalf(t);return `<div class="sc"><span class="nm">${esc(S.names[id])}${mode==='online'&&id===me?' (you)':''}<small>${h?(h-t)+' to ½ at '+h:''}</small></span><div class="fuse">${HALVES.slice(0,3).map(x=>`<i style="left:${x/END*100}%"></i>`).join('')}<span class="cover" style="width:${100-Math.min(100,t/END*100)}%"></span></div><span class="v">${t}</span></div>`}).join('')+`<p class="muted" style="font-size:14px;margin:8px 0 0">Reach ${END} and you’re out. Ticks mark 50, 100 and 150: land on one exactly and you’re halved.</p>`;
+}
+function halfNote(id,pts){
+  const t=S.totals[id];const h=nextHalf(t);if(!h)return '';
+  const d=h-t;
+  return d===pts?`<span class="halfnote hit">🎉 Your hand would land you on ${h} and halve you!</span>`:`<span class="halfnote">${d} from halving at ${h}</span>`;
+}
+function lsCell(c){
+  if(!c)return '<td></td>';
+  if(c.f.includes('p'))return `<td class="p">+${c.a}<small>penalty${c.f.includes('h')?' · ½ → '+c.t:''}</small></td>`;
+  if(c.f.includes('h'))return `<td class="h">${c.a}<small>½ → ${c.t}</small></td>`;
+  if(c.f.includes('b'))return `<td class="b">B 0</td>`;
+  return `<td>${c.a}</td>`;
+}
+function lineHTML(){
+  const H=S.history||[];
+  return `<div class="board"><table class="ls"><thead><tr><th>Player</th>${H.map((h,i)=>`<th>R${i+1}${h.d?'<small>deck out</small>':''}</th>`).join('')}<th class="tot" style="font-family:inherit;font-size:13px">Total</th></tr></thead><tbody>${S.order.map(id=>`<tr><td>${esc(S.names[id])}</td>${H.map(h=>lsCell(h.c[id])).join('')}<td class="tot">${S.totals[id]}</td></tr>`).join('')}</tbody></table></div><div class="legend"><span><b class="p">+80</b> penalty</span><span><b class="h">½ → 25</b> halved</span><span><b class="b">B 0</b> called Barney and won the round</span></div>`;
+}
+function wireSlide(el,fn){
+  const kn=el.querySelector('.knob');let sx=null,max=0,k=0;
+  const room=()=>el.clientWidth-kn.offsetWidth-8;
+  const done=()=>{el.classList.add('done');kn.style.transform=`translateX(${room()}px)`;fn()};
+  kn.onpointerdown=e=>{sx=e.clientX;max=room();try{kn.setPointerCapture(e.pointerId)}catch(_){}kn.style.transition='none'};
+  kn.onpointermove=e=>{if(sx===null)return;kn.style.transform=`translateX(${Math.max(0,Math.min(max,e.clientX-sx))}px)`};
+  kn.onpointerup=e=>{if(sx===null)return;const d=e.clientX-sx;sx=null;if(d>=max-6)return done();kn.style.transition='transform .2s';kn.style.transform=''};
+  kn.onpointercancel=()=>{sx=null;kn.style.transition='transform .2s';kn.style.transform=''};
+  kn.onclick=e=>e.preventDefault();
+  kn.onkeydown=e=>{if(e.key==='ArrowRight'){e.preventDefault();k++;if(k>=4)return done();kn.style.transform=`translateX(${room()*k/4}px)`}else if(e.key==='ArrowLeft'||e.key==='Escape'){k=0;kn.style.transform=''}};
 }
 function renderResult(){
   if(S.status==='playing'||!S.result){ovl.innerHTML='';return}
@@ -594,10 +659,12 @@ function renderResult(){
   const canDeal=mode==='local'||net.role==='host';
   const head=over?`${r.winners.map(w=>esc(S.names[w])).join(' & ')} win${r.winners.length>1?'':'s'}!`:r.caller?'Barney!':'Deck’s out';
   const sub=!r.caller?'The deck ran out before anyone called Barney. Everyone scores their hand.':r.beaten?`${caller} called it but ${caller==='You'?'weren’t':'wasn’t'} lowest: +${r.beaten*PENALTY} penalty, and anyone tied or lower scores 0.`:`${caller} called it and ${caller==='You'?'were lowest, so you score':'was lowest, so they score'} 0 this round.`;
-  ovl.innerHTML=`<div class="ov" role="dialog" aria-modal="true" aria-labelledby="rh"><div class="modal">
+  const ak=S.round+':'+S.status+':'+S.order.map(id=>S.totals[id]).join(',');const go=renderResult.k!==ak;renderResult.k=ak;
+  ovl.innerHTML=`<div class="ov" role="dialog" aria-modal="true" aria-labelledby="rh"><div class="modal${go?' go':''}">
     <h2 id="rh">${head}</h2><p class="muted" style="margin-top:0">${over?'Final scores after round '+S.round+'. ':''}${sub}</p>
-    ${[...r.rows].sort((a,b)=>a.pts-b.pts).map(x=>`<div class="res"><div><b>${esc(S.names[x.id])}</b>${x.id===r.caller?' <span class="muted">· called Barney</span>':''}<div class="h">${x.hand.map(c=>cardHTML(c)).join('')}</div></div>
-      <div class="t"><span class="muted">hand ${x.pts}</span>${x.penalty?` <span class="pen">penalty +${x.penalty}</span>`:''}${x.add===0?' <span class="half">scores 0</span>':''}<big>${x.after}</big>${x.halved?`<span class="half">halved from ${x.after*2}</span>`:`<span class="muted">was ${x.before}</span>`}</div></div>`).join('')}
+    ${[...r.rows].sort((a,b)=>a.pts-b.pts).map(x=>{const won=x.id===r.caller&&!x.penalty;return `<div class="res${x.penalty?' penrow':x.halved?' halfrow':''}"><div>${x.penalty?'<span class="emo shake">😬</span>':x.halved?'<span class="emo dance">🎉</span>':won?'<span class="emo dance">🕺</span>':''}<b>${esc(S.names[x.id])}</b>${x.id===r.caller?' <span class="muted">· called Barney</span>':''}<div class="h">${x.hand.map(c=>cardHTML(c)).join('')}</div>${x.penalty?`<span class="stamp p">+${x.penalty} PENALTY</span> `:''}${x.halved?'<span class="stamp h">HALVED!</span>':''}</div>
+      <div class="t"><span class="muted">hand ${x.pts}</span>${x.penalty?` <span class="pen">penalty +${x.penalty}</span>`:''}${x.add===0?' <span class="half">scores 0</span>':''}<big>${x.after}</big>${x.halved?`<span class="half">halved from ${x.after*2}</span>`:`<span class="muted">was ${x.before}</span>`}</div></div>`}).join('')}
+    ${over?`<h3 style="margin:16px 0 8px;font-size:20px;color:var(--gold)">Scoreline</h3>${lineHTML()}`:''}
     <div class="bar">${canDeal?`<button id="next" ${ui.busy?'disabled':''}>${over?'Play again':'Deal round '+(S.round+1)}</button>`:`<span class="muted">Waiting for the host to deal…</span>`}<button class="ghost" id="home">Leave table</button></div>
   </div></div>`;
   const nx=document.getElementById('next');if(nx)nx.onclick=()=>act({t:'next'});
