@@ -90,7 +90,12 @@ button.c{padding:0;min-height:0;border-radius:9px;font-weight:400}
 .ls small{display:block;font-size:11px;font-weight:600;line-height:1.1;margin-top:2px}
 .legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--mute);margin-top:8px}
 .legend b.p{color:#ff5a6e}.legend b.h{color:#5fe08a}.legend b.b{color:var(--gold)}
-.halfnote{font-size:14px;color:var(--mute)}.halfnote.hit{color:#5fe08a;font-weight:800}
+.magic{display:flex;align-items:center;justify-content:center;gap:10px;flex-basis:100%;order:1;font-size:15px}
+.bar .slide{order:2}
+.magic b{color:var(--gold)}
+.coin{flex:none;width:42px;height:42px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffe08a,#e09e10);color:#3a2200;display:grid;place-items:center;font-family:"Alfa Slab One",serif;font-size:18px;box-shadow:0 0 0 2px #ffffff40}
+.coin.hit{box-shadow:0 0 0 4px #5fe08a,0 0 18px 4px #5fe08a99;animation:glow 1.1s ease-in-out infinite}
+@keyframes glow{50%{box-shadow:0 0 0 6px #5fe08a,0 0 26px 8px #5fe08acc}}
 .slide{position:relative;flex:1 1 100%;max-width:340px;height:56px;border-radius:28px;background:#ffffff1c;box-shadow:inset 0 0 0 2px #ffffff40;touch-action:none;user-select:none;-webkit-user-select:none}
 .slide .lbl{position:absolute;inset:0;display:grid;place-items:center;color:var(--ink);font-weight:600;padding-left:44px;pointer-events:none}
 .slide .knob{position:absolute;left:4px;top:4px;width:48px;height:48px;min-height:0;padding:0;border-radius:50%;background:#fff;color:var(--felt);display:grid;place-items:center;font-family:"Alfa Slab One",serif;font-weight:400;font-size:22px;cursor:grab;touch-action:none}
@@ -521,12 +526,13 @@ function render(){
   scheduleBot();
 }
 function scoreHTML(){
-  return S.order.map(id=>{const t=S.totals[id];const h=nextHalf(t);return `<div class="sc"><span class="nm">${esc(S.names[id])}${mode==='online'&&id===me?' (you)':''}<small>${h?(h-t)+' to ½ at '+h:''}</small></span><div class="fuse">${HALVES.slice(0,3).map(x=>`<i style="left:${x/END*100}%"></i>`).join('')}<span class="cover" style="width:${100-Math.min(100,t/END*100)}%"></span></div><span class="v">${t}</span></div>`}).join('')+`<p class="muted" style="font-size:14px;margin:8px 0 0">Reach ${END} and you’re out. Ticks mark 50, 100 and 150: land on one exactly and you’re halved.</p>`;
+  return S.order.map(id=>{const t=S.totals[id];const h=nextHalf(t);return `<div class="sc"><span class="nm">${esc(S.names[id])}${mode==='online'&&id===me?' (you)':''}</span><div class="fuse">${HALVES.slice(0,3).map(x=>`<i style="left:${x/END*100}%"></i>`).join('')}<span class="cover" style="width:${100-Math.min(100,t/END*100)}%"></span></div><span class="v">${t}</span></div>`}).join('')+`<p class="muted" style="font-size:14px;margin:8px 0 0">Reach ${END} and you’re out. Ticks mark 50, 100 and 150: land on one exactly and you’re halved.</p>`;
 }
 function halfNote(id,pts){
-  const t=S.totals[id];const h=nextHalf(t);if(!h)return '';
-  const d=h-t;
-  return d===pts?`<span class="halfnote hit">🎉 Your hand would land you on ${h} and halve you!</span>`:`<span class="halfnote">${d} from halving at ${h}</span>`;
+  // magic number: the hand that would land you exactly on the next halving number; only within 25 of it
+  const t=S.totals[id];const h=nextHalf(t);if(!h||h-t>25)return '';
+  const need=h-t;
+  return `<div class="magic"><span class="coin${pts===need?' hit':''}">${need}</span><span>A hand of <b>${need}</b> halves you to ${h/2}</span></div>`;
 }
 function lsCell(c){
   if(!c)return '<td></td>';
