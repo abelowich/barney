@@ -204,6 +204,7 @@ function deal(s0){
   const s=clone(s0);const deck=newDeck();
   s.round++;s.starter=(s.starter+1)%s.order.length;s.turn=s.starter;
   s.hands={};s.order.forEach(id=>s.hands[id]=deck.splice(0,5));
+  s.known={};s.order.forEach(id=>s.known[id]=[]);   // cards everyone saw a player take from a discard
   s.prev=[deck.pop()];s.prevBy=null;s.dead=[];s.deck=deck;s.status='playing';s.result=null;
   s.log=['Round '+s.round+' dealt. '+s.names[s.order[s.turn]]+' goes first.'];
   return s;
@@ -218,6 +219,7 @@ function playTurn(s0,id,discard,take){
     got=take;s.prev.splice(s.prev.indexOf(take),1);from=(s.prevBy?poss(s.names[s.prevBy]):'the starting')+' discard';
   }
   h.push(got);
+  if(s.known){const k=(s.known[id]||[]).filter(c=>!discard.includes(c));if(take!=='deck')k.push(got);s.known[id]=k}
   s.dead.push(...s.prev);s.prev=discard;s.prevBy=id;
   s.turn=(s.turn+1)%s.order.length;
   s.log=[s.names[id]+' threw '+discard.map(label).join(' ')+' and took '+(take==='deck'?'from the deck':label(got)+' from '+from)+'.',...s.log].slice(0,8);
@@ -258,11 +260,21 @@ const BOT_NAMES=['Rosie','Dex','Mabel','Otis','Pearl','Gus','Ivy'];
 function combos(h){const out=[];for(let m=1;m<(1<<h.length);m++){const d=h.filter((_,i)=>m>>i&1);if(kind(d))out.push(d)}return out}
 function botMove(s,id){
   const h=s.hands[id];const pts=sum(h);
-  const fewest=Math.min(...s.order.filter(p=>p!==id).map(p=>s.hands[p].length));
-  // call Barney when very low, braver if rivals still hold lots of cards or the deck is nearly gone
-  let dare=fewest<=2?3:fewest<=3?5:8;
-  if(s.deck.length<6)dare=LIMIT;
-  if(pts<=dare)return {t:'barney'};
+  // Only public information: how many cards each rival holds, and which ones they were seen taking from a discard.
+  // Unknown cards are guessed at about 4.5 points, since players hang on to their low cards.
+  if(pts<=LIMIT){
+    let sure=true,likely=true;
+    for(const p of s.order){
+      if(p===id)continue;
+      const seen=(s.known&&s.known[p])||[];const unseen=s.hands[p].length-seen.length;
+      const floor=sum(seen)+unseen;            // every unseen card an ace
+      const guess=sum(seen)+unseen*4.5;
+      if(pts>=floor)sure=false;                // a tie also loses, so it must be strictly lower
+      if(!(pts<floor||pts<=guess-2))likely=false;
+    }
+    const dare=s.deck.length<6?LIMIT:8;
+    if(sure||(likely&&pts<=dare))return {t:'barney'};
+  }
   const DECK=6.5;let best=null;
   for(const d of combos(h)){
     const rest=h.filter(c=>!d.includes(c));const base=sum(rest);
