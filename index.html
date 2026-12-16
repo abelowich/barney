@@ -310,7 +310,7 @@ let net={role:null,code:null,conns:{},lobby:[],online:[],hostConn:null,status:''
 const esc=v=>String(v??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
 function toast(t){const el=document.getElementById('toast');el.textContent=t;el.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>el.hidden=true,3500)}
-const me=store.get('barney-id')||(()=>{const id='u'+Math.random().toString(36).slice(2,10);store.set('barney-id',id);return id})();
+let me=store.get('barney-id')||(()=>{const id='u'+Math.random().toString(36).slice(2,10);store.set('barney-id',id);return id})();
 
 /* ---------- card html ---------- */
 function cardHTML(c,cls='',attrs=''){
@@ -429,7 +429,8 @@ const CODECH='ABCDEFGHJKLMNPQRSTUVWXYZ';
 function newCode(){let c='';for(let i=0;i<4;i++)c+=CODECH[Math.floor(Math.random()*CODECH.length)];return c}
 function nick(){const v=(document.getElementById('nick')?.value||'').trim().slice(0,16);if(v){myName=v;store.set('barney-nick',v)}return myName||'Player'}
 function noPeer(){if(window.Peer)return false;toast('Couldn’t load the connection library. Check your internet and reload.');return true}
-function closePeer(){if(peer){try{peer.destroy()}catch(e){}}peer=null}
+let beat=null;   // heartbeat timer: guests check in every 4 s, the host marks anyone silent for 12 s as away
+function closePeer(){clearInterval(beat);beat=null;if(peer){try{peer.destroy()}catch(e){}}peer=null}
 
 function hostRoom(code,resume){
   if(noPeer())return;
@@ -440,6 +441,12 @@ function hostRoom(code,resume){
   render();
   const p=peer=new Peer(PREFIX+code,PEER_OPTS);
   p.on('open',()=>{if(peer!==p)return;net.status='';saveHost();render()});
+  net.seen={};
+  beat=setInterval(()=>{
+    let gone=false;
+    for(const [id,c] of Object.entries(net.conns))if(Date.now()-(net.seen[id]||0)>12000){delete net.conns[id];try{c.close()}catch(e){}gone=true}
+    if(gone)broadcast();
+  },4000);
   p.on('connection',c=>{
     c.on('data',m=>onHostMsg(c,m));
     c.on('close',()=>{if(c.pid&&net.conns[c.pid]===c){delete net.conns[c.pid];broadcast()}});
@@ -457,6 +464,8 @@ function hostRoom(code,resume){
 function saveHost(){store.set('barney-host',{code:net.code,S,lobby:net.lobby})}
 function onHostMsg(c,m){
   if(!m||typeof m!=='object')return;
+  if(c.pid&&net.conns[c.pid]===c)net.seen[c.pid]=Date.now();
+  if(m.t==='ping')return;
   if(m.t==='hello'){
     const id=String(m.id||'').slice(0,24);const name=String(m.name||'Player').trim().slice(0,16)||'Player';
     if(!id||id===me)return;
@@ -465,7 +474,15 @@ function onHostMsg(c,m){
       if(p)p.name=name;
       else{if(net.lobby.length>=8){c.send({t:'full'});return}net.lobby.push({id,name})}
     }
-    c.pid=id;net.conns[id]=c;saveHost();broadcast();return;
+    c.pid=id;net.conns[id]=c;net.seen[id]=Date.now();saveHost();broadcast();return;
+  }
+  if(m.t==='claim'){
+    // someone who came back as a newcomer (new browser, cleared data) takes back a seat that is away
+    const seat=String(m.seat||'');
+    if(!S||!c.pid||S.order.includes(c.pid)||!S.order.includes(seat)||seat===me||net.conns[seat])return;
+    delete net.conns[c.pid];c.pid=seat;net.conns[seat]=c;net.seen[seat]=Date.now();
+    S.log=[S.names[seat]+' is back at the table.',...S.log].slice(0,8);
+    c.send({t:'you',id:seat});saveHost();broadcast();return;
   }
   if(c.pid)hostApply(c.pid,m);
 }
@@ -505,12 +522,14 @@ function joinRoom(code){
   const connect=()=>{
     if(peer!==p||p.destroyed)return;
     const c=p.connect(PREFIX+code,{reliable:true});net.hostConn=c;
-    c.on('open',()=>{net.status='';net.error=false;net.tries=0;c.send({t:'hello',id:me,name:myName||'Player'});store.set('barney-room',code);render()});
+    c.on('open',()=>{net.status='';net.error=false;net.tries=0;c.send({t:'hello',id:me,name:myName||'Player'});store.set('barney-room',code);render();
+      clearInterval(beat);beat=setInterval(()=>{if(net.hostConn===c&&c.open){try{c.send({t:'ping'})}catch(e){}}},4000)});
     c.on('data',m=>{
       if(!m||typeof m!=='object')return;
       if(m.online)net.online=m.online;
       if(m.t==='lobby'){net.lobby=Array.isArray(m.players)?m.players:[];S=null;render()}
       else if(m.t==='state'&&m.s)setState(m.s);
+      else if(m.t==='you'&&m.id){me=String(m.id);store.set('barney-id',me);toast('Welcome back! You’re in your seat again.')}
       else if(m.t==='full'){net.status='That room is full (8 players).';net.error=true;render()}
     });
     c.on('close',()=>{if(peer!==p||net.hostConn!==c)return;net.status='Lost the host. Reconnecting…';render();setTimeout(connect,3000)});
@@ -612,7 +631,7 @@ function render(){
       ${myTurn&&ui.pending?`<button class="ghost" id="undo">Take back</button>`:''}
     </div>
     <div class="hint">${myTurn&&!ui.pending?(ui.sel.length&&!k?'That combination isn’t allowed. Try a pair, a run of 3+, or 4 or 5 of one suit.':pts<=LIMIT?'You’re at '+pts+'. Slide to call Barney, or keep playing.':'Get to '+LIMIT+' or fewer to call Barney.'):''}</div>`}
-  </div>`:(mode==='local'?'':`<p class="muted" style="text-align:center">You’re watching this game.</p>`)}
+  </div>`:(mode==='local'?'':watchHTML())}
   <div class="grid2">
     <div class="panel"><h3>Road to Ruin</h3>${scoreHTML()}</div>
     <div class="panel"><h3>Table talk</h3><ul class="log">${S.log.map(l=>`<li>${esc(l)}</li>`).join('')}</ul></div>
@@ -629,10 +648,16 @@ function render(){
   const un=document.getElementById('undo');if(un)un.onclick=()=>{ui.sel=ui.pending;ui.pending=null;render()};
   const ba=document.getElementById('barney');if(ba)wireSlide(ba,()=>act({t:'barney'}));
   const dk=document.getElementById('deck');if(dk)dk.onclick=()=>act({t:'turn',discard:ui.pending,take:'deck'});
+  app.querySelectorAll('[data-claim]').forEach(b=>b.onclick=()=>{if(net.hostConn?.open){b.disabled=true;net.hostConn.send({t:'claim',seat:b.dataset.claim})}else toast('Not connected to the host right now.')});
   app.querySelectorAll('[data-take]').forEach(b=>b.onclick=()=>act({t:'turn',discard:ui.pending,take:b.dataset.take}));
   app.querySelectorAll('.board').forEach(b=>b.scrollLeft=b.scrollWidth);
   renderResult();
   scheduleBot();
+}
+function watchHTML(){
+  const away=S.order.filter(id=>!net.online.includes(id));
+  if(net.role!=='guest'||!away.length)return `<p class="muted" style="text-align:center">You’re watching this game.</p>`;
+  return `<div class="me" style="text-align:center"><p style="margin:0 0 10px">You’re watching this game. Were you playing? Take your seat back:</p><div class="bar" style="margin-top:0">${away.map(id=>`<button data-claim="${esc(id)}">I’m ${esc(S.names[id])}</button>`).join('')}</div><p class="muted" style="font-size:14px;margin:10px 0 0">Only players who are away right now are listed.</p></div>`;
 }
 function quitAsk(){
   ovl.innerHTML=`<div class="ov" role="dialog" aria-modal="true"><div class="modal"><h2>Close the room?</h2><p>Your phone is running this game. If you close it, everyone else is disconnected. You can reopen it from the home screen to carry on.</p><div class="bar"><button id="qy">Close room</button><button class="ghost" id="qn">Keep playing</button></div></div></div>`;
