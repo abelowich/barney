@@ -54,11 +54,11 @@ footer{color:var(--mute);padding:10px 0 40px;font-size:14px;max-width:72ch}
 </head>
 <body>
 <header><div class="wrap">
-<h1>35,000 computer games</h1>
+<h1>Barney computer games</h1>
 <p>5,000 games at every table size from 2 to 8 players, all computers, using the game's real rules and today's computer logic. Then two challengers took one seat against the cautious computers: a Bold caller and an Early caller.</p>
 </div></header>
 <main class="wrap">
-<p class="lead"><b>Calling early wins; calling at 11 any time loses.</b> A computer that calls Barney at 11 or less during the first two laps of a round, then plays like today's computer, won more than its fair share of games at every table size. One that calls at 11 whenever its hand looks lowest won less at every size.</p>
+<p class="lead"><b>Planning one turn ahead beats everything else we tried.</b> A Smart computer that plans its next turn and plays for halvings won 84% of 4-player games against today's computer. Among simple calling styles, <b>calling early wins and calling at 11 any time loses.</b> A computer that calls Barney at 11 or less during the first two laps of a round, then plays like today's computer, won more than its fair share of games at every table size. One that calls at 11 whenever its hand looks lowest won less at every size.</p>
 <div class="keys">
  <div class="key"><strong>+13%</strong><span>more wins than its fair share for the Early caller at a 4-player table</span></div>
  <div class="key"><strong>−22%</strong><span>fewer wins than its fair share for the Bold caller at 4 players</span></div>
@@ -99,12 +99,28 @@ footer{color:var(--mute);padding:10px 0 40px;font-size:14px;max-width:72ch}
  <p class="note">"Missed wins" counts moments a computer was at 11 or less, chose not to call, and would have been lowest.</p>
 </section>
 
+
+<section class="card" id="c5">
+ <h2>A smarter computer wins most games</h2>
+ <p class="sub">The Smart computer plans one turn ahead, judges a hand by what it would cost on the scoreboard (so it plays for halvings), counts cards already gone, and calls Barney when the odds say the expected penalty is lower than playing on. One Smart seat played against today's cautious computers.</p>
+ <div class="legend"><span><i style="background:#9a9a9a"></i>Fair share</span><span><i style="background:var(--series-1)"></i>Smart computer's wins</span></div>
+ <div class="chart" id="ch5"></div>
+ <p class="note">2,000 games at each table size. It sees only what a player at the table could see: card counts, cards taken from a throw, and cards thrown away.</p>
+ <details><summary>Show the numbers</summary><div class="scroll"><table id="t5"></table></div></details>
+</section>
+<section class="card" id="c6">
+ <h2>Which skills matter</h2>
+ <p class="sub">Smart computer at a 4-player table with one skill switched off at a time, 1,000 games each. A fair share is 25%.</p>
+ <div class="chart" id="ch6"></div>
+ <p class="note">Planning the next turn is most of the edge: with today's throw choice it barely beats a fair share. Playing for halvings is worth about 20 points of win rate. Counting gone cards added nothing measurable here, because the deck's average stays close to 6.5. Odds-based calling made calls work 97% of the time, against 87% with today's rule.</p>
+ <details><summary>Show the numbers</summary><div class="scroll"><table id="t6"></table></div></details>
+</section>
 <div class="find">
  <h3>What this means for personas and levels</h3>
  <ul>
   <li><b>Your aggressive style is the better one.</b> Calling early, before rivals shed their cards, beats waiting. The cautious computer passes up about 9 winning calls a game at 4 players.</li>
   <li><b>Strategy changes with table size.</b> At 2 to 4 players, rounds run long and early calls pay most. At 7 to 8 players the deck is small, most rounds end with it running out, and the game is about getting low fast.</li>
-  <li><b>Starting levels:</b> Easy could be Bold (it calls too loosely and pays for it), Medium today's Cautious, and Hard starts from Early. The next step is tuning Hard per table size.</li>
+  <li><b>Starting levels:</b> Easy could be Bold (it calls too loosely and pays for it), Medium today's Cautious, and Hard the Smart computer, toned down if it proves too strong for people.</li>
   <li><b>Who goes first barely matters:</b> win rates by seat were all within a point or two of even.</li>
  </ul>
  <h3>A bug the simulation found</h3>
@@ -186,6 +202,32 @@ const ns=[2,3,4,5,6,7,8];
   shapes.push({x:m.l,y:yy-4,w:W-m.l-m.r,h:h+8,cx:x(50),cy:yy,html:`<b>${d.n} players</b><br>Barney worked: ${d.won}%<br>Barney failed: ${d.failed}%<br>Deck ran out: ${d.deck}%`})});
  hover(svg,card,shapes);
  document.getElementById('t3').innerHTML='<tr><th>Players</th><th>Barney worked</th><th>Barney failed</th><th>Deck ran out</th></tr>'+D.ends.map(d=>`<tr><td>${d.n}</td><td>${d.won}%</td><td>${d.failed}%</td><td>${d.deck}%</td></tr>`).join('');
+})();
+
+D.smart=[{"n": 2, "fair": 50.0, "win": 95.0, "calls": 13.4, "callWin": 96, "final": 79, "others": 207, "games": 2000}, {"n": 3, "fair": 33.3, "win": 88.1, "calls": 6.9, "callWin": 95, "final": 82, "others": 180, "games": 2000}, {"n": 4, "fair": 25.0, "win": 84.4, "calls": 4.3, "callWin": 96, "final": 82, "others": 169, "games": 2000}, {"n": 5, "fair": 20.0, "win": 76.8, "calls": 3.5, "callWin": 94, "final": 88, "others": 165, "games": 2000}, {"n": 6, "fair": 16.7, "win": 72.1, "calls": 2.1, "callWin": 96, "final": 88, "others": 161, "games": 2000}, {"n": 7, "fair": 14.3, "win": 67.1, "calls": 0.9, "callWin": 96, "final": 97, "others": 164, "games": 2000}, {"n": 8, "fair": 12.5, "win": 61.8, "calls": 0.2, "callWin": 97, "final": 109, "others": 170, "games": 2000}];D.abl=[{"k": "All skills", "win": 81.7, "callWin": 97, "final": 84}, {"k": "No halving planning", "win": 60.6, "callWin": 96, "final": 118}, {"k": "No card counting", "win": 84.7, "callWin": 96, "final": 82}, {"k": "Today's Barney rule", "win": 73.8, "callWin": 87, "final": 97}, {"k": "Today's throw choice", "win": 30.2, "callWin": 96, "final": 146}];
+(function(){const card=document.getElementById('c5'),W=760,rowH=34,m={l:84,r:60,t:6,b:26},H=m.t+m.b+D.smart.length*rowH;
+ const svg=frame(document.getElementById('ch5'),W,H);const x=v=>m.l+v*(W-m.l-m.r)/100;
+ [0,25,50,75,100].forEach(v=>{el('line',{x1:x(v),x2:x(v),y1:m.t,y2:H-m.b,stroke:'var(--grid)'},svg);el('text',{x:x(v),y:H-8,'text-anchor':'middle',class:'tick'},svg).textContent=v+'%'});
+ const shapes=[];D.smart.forEach((d,i)=>{const y=m.t+i*rowH+rowH/2;
+  el('text',{x:m.l-10,y:y+4,'text-anchor':'end',class:'tick'},svg).textContent=d.n+' players';
+  el('line',{x1:x(d.fair),x2:x(d.win),y1:y,y2:y,stroke:'#cfcfcf','stroke-width':2},svg);
+  el('circle',{cx:x(d.fair),cy:y,r:5,fill:'#9a9a9a',stroke:'#fff','stroke-width':2},svg);
+  el('circle',{cx:x(d.win),cy:y,r:6,fill:'var(--series-1)',stroke:'#fff','stroke-width':2},svg);
+  el('text',{x:x(d.win)+12,y:y+4,class:'dl'},svg).textContent=d.win+'%';
+  shapes.push({x:m.l,y:y-rowH/2,w:W-m.l-m.r,h:rowH,cx:x(d.win),cy:y-8,html:`<b>${d.n} players</b><br>Smart wins ${d.win}% (fair ${d.fair}%)<br>Calls per game ${d.calls}, ${d.callWin}% work<br>Final score ${d.final} vs ${d.others}`})});
+ hover(svg,card,shapes);
+ document.getElementById('t5').innerHTML='<tr><th>Players</th><th>Fair share</th><th>Smart wins</th><th>Calls per game</th><th>Calls that work</th><th>Smart final score</th><th>Others\' final score</th></tr>'+D.smart.map(d=>`<tr><td>${d.n}</td><td>${d.fair}%</td><td>${d.win}%</td><td>${d.calls}</td><td>${d.callWin}%</td><td>${d.final}</td><td>${d.others}</td></tr>`).join('');
+})();
+(function(){const card=document.getElementById('c6'),W=760,rowH=38,m={l:170,r:60,t:6,b:26},H=m.t+m.b+D.abl.length*rowH;
+ const svg=frame(document.getElementById('ch6'),W,H);const x=v=>m.l+v*(W-m.l-m.r)/100;
+ [0,25,50,75,100].forEach(v=>{el('line',{x1:x(v),x2:x(v),y1:m.t,y2:H-m.b,stroke:v===25?'#9a9a9a':'var(--grid)','stroke-dasharray':v===25?'5 4':''},svg);el('text',{x:x(v),y:H-8,'text-anchor':'middle',class:'tick'},svg).textContent=v===25?'25% fair':v+'%'});
+ const shapes=[];D.abl.forEach((d,i)=>{const y=m.t+i*rowH+8,h=rowH-16;
+  el('text',{x:m.l-10,y:y+h/2+4,'text-anchor':'end',class:'tick'},svg).textContent=d.k;
+  el('rect',{x:x(0),y,width:x(d.win)-x(0),height:h,fill:'var(--series-1)',rx:4},svg);
+  el('text',{x:x(d.win)+8,y:y+h/2+4,class:'dl'},svg).textContent=d.win+'%';
+  shapes.push({x:m.l,y:y-4,w:W-m.l-m.r,h:h+8,cx:x(d.win),cy:y,html:`<b>${d.k}</b><br>Wins ${d.win}%<br>Calls that work ${d.callWin}%<br>Final score ${d.final}`})});
+ hover(svg,card,shapes);
+ document.getElementById('t6').innerHTML='<tr><th>Version</th><th>Wins</th><th>Calls that work</th><th>Final score</th></tr>'+D.abl.map(d=>`<tr><td>${d.k}</td><td>${d.win}%</td><td>${d.callWin}%</td><td>${d.final}</td></tr>`).join('');
 })();
 document.getElementById('t4').innerHTML='<tr><th>Players</th><th>Deck after deal</th><th>Rounds per game</th><th>Laps per round</th><th>Calls that work</th><th>Penalties per game</th><th>Halvings per game</th><th>Missed wins per game</th><th>Stuck rounds</th></tr>'+
  D.table.map(d=>`<tr><td>${d.n}</td><td>${d.deck}</td><td>${d.rounds}</td><td>${d.laps}</td><td>${d.callWin}%</td><td>${d.pen}</td><td>${d.half}</td><td>${d.missed}</td><td>${d.stalls}</td></tr>`).join('');

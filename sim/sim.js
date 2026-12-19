@@ -1,5 +1,5 @@
 // Barney simulator: plays computer-vs-computer games with the real game engine, no screen.
-// Usage: node sim.js <players> <games> <seed> <mode>   mode = base | bold | early  (seat 0 plays that persona, the rest are cautious)
+// Usage: node sim.js <players> <games> <seed> <mode>   mode = base | bold | early | smart  (seat 0 plays that persona, the rest are cautious)
 // Prints one JSON line of stats.
 const fs = require('fs');
 const path = require('path');
@@ -15,15 +15,19 @@ const code = html.slice(a, b);
 
 function mulberry32(seed) { return function () { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 const [N, GAMES, SEED, MODE] = [+process.argv[2] || 4, +process.argv[3] || 1000, +process.argv[4] || 1, process.argv[5] || 'base'];
-const rng = mulberry32(SEED * 7919 + N * 104729 + (MODE === 'bold' ? 1 : MODE === 'early' ? 2 : 0));
+const rng = mulberry32(SEED * 7919 + N * 104729 + ({ bold: 1, early: 2, smart: 3 }[MODE] || 0));
 const M = Object.create(Math); M.random = rng;
 const E = new Function('Math', code + '\nreturn {newGame,deal,playTurn,endRound,botMove,sum,val,rk,combos,LIMIT};')(M);
 
 // The same decision logic as the game's botMove, with its settings exposed.
 // Cautious (today): margin 2, call at 8 or less, 11 or less once fewer than 6 cards are left in the deck.
 // Bold: margin 0, call at 11 or less any time the hand looks lowest.
-const PERSONAS = { cautious: { margin: 2, dare: 8, dareLate: 11 }, bold: { margin: 0, dare: 11, dareLate: 11 }, early: { margin: 0, dare: 11, dareLate: 11, untilLap: 2 } };
+const PERSONAS = { cautious: { margin: 2, dare: 8, dareLate: 11 }, bold: { margin: 0, dare: 11, dareLate: 11 }, early: { margin: 0, dare: 11, dareLate: 11, untilLap: 2 },
+  // Smart: one turn of lookahead, card counting, halving-aware, odds-based Barney (see smart.js)
+  smart: { smart: true, tau: N <= 2 ? 6 : N <= 4 ? 10 : 0, callRate: 0.5, risk: +(process.env.RISK || 1), ...(process.env.SKIP ? { [process.env.SKIP]: true } : {}) } };
+const Smart = require('./smart.js')(E);
 function move(s, id, P, lap) {
+  if (P.smart) return Smart.smartMove(s, id, P);
   if (P.untilLap && lap > P.untilLap) P = PERSONAS.cautious;   // early caller: bold only in the first laps of a round
   const h = s.hands[id]; const pts = E.sum(h);
   if (pts <= E.LIMIT) {
