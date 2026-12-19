@@ -688,7 +688,10 @@ function render(){
   else status='Waiting for <span class="gold">'+esc(S.names[cur])+'</span>…';
 
   // Round table: the anchor sits at the bottom and everyone else follows clockwise in turn order.
-  const anchor=seated&&(mode==='online'||humans.length===1)?viewer:S.order[0];
+  // Everyone sees themselves at the bottom. On a shared device the table turns to whoever is playing,
+  // and stays with the last person through computer turns.
+  const lastHuman=()=>{for(let k=0;k<n;k++){const id=S.order[(S.turn-k+n)%n];if(!isBot(S,id))return id}return S.order[0]};
+  const anchor=seated?viewer:(mode==='local'?lastHuman():S.order[0]);
   const ai=Math.max(0,S.order.indexOf(anchor));
   const awayTag=id=>(mode==='online'&&typeof net!=='undefined'&&net.online&&!net.online.includes(id))?' · away':'';
   const seatHTML=(id,i)=>{
