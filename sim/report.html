@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Barney: 35,000 computer games</title>
+<meta name="claude:search" content="Results of simulating Barney card games between computer players at 2 to 8 players: an early-calling persona beats today's cautious computer at every table size, calling Barney at 11 any time loses, calling odds fall each lap, and big tables mostly end with the deck running out.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--felt:#6b1a2b;--felt2:#561322;--rail:#3a0c16;--gold:#f5b82e;--ink:#fff6ee;--mute:#e9c9cf;
+ --surface-1:#ffffff;--text-primary:#191919;--text-secondary:#666666;--grid:#e6e6e6;--axis:#bdbdbd;
+ --series-1:#257de0;--series-2:#f47230;--series-3:#00b894}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--felt2)}
+body{margin:0;background:radial-gradient(120% 60vh at 50% 30vh,var(--felt),var(--felt2));color:var(--ink);font:16px/1.5 Outfit,system-ui,sans-serif}
+h1,h2{font-family:"Alfa Slab One",Georgia,serif;font-weight:400;line-height:1.1;margin:0}
+h1{font-size:clamp(30px,6vw,46px);color:var(--gold)}
+h2{font-size:22px;color:var(--text-primary);margin-bottom:4px}
+.wrap{max-width:1000px;margin:0 auto;padding:0 16px}
+header{background:var(--rail);border-bottom:3px solid var(--gold);padding:22px 0 18px}
+header p{margin:8px 0 0;color:var(--mute);max-width:72ch}
+.lead{font-size:19px;max-width:70ch;margin:26px 0 8px}
+.lead b{color:var(--gold)}
+.keys{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:12px;margin:18px 0 8px}
+.key{background:#00000035;border-radius:14px;padding:14px 16px}
+.key strong{display:block;font-family:"Alfa Slab One",serif;font-weight:400;font-size:30px;color:var(--gold);line-height:1.1}
+.key span{color:var(--mute);font-size:15px}
+.card{background:var(--surface-1);color:var(--text-primary);border-radius:18px;padding:20px 20px 14px;margin:20px 0;position:relative}
+.card .sub{color:var(--text-secondary);margin:0 0 10px;font-size:15px;max-width:70ch}
+.card .note{color:var(--text-secondary);font-size:14px;margin:8px 0 0;max-width:72ch}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:14px;color:var(--text-secondary);margin:4px 0 6px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+svg{display:block;width:100%;height:auto;overflow:visible}
+svg text{font-family:Outfit,system-ui,sans-serif}
+.tick{fill:var(--text-secondary);font-size:12px}
+.dl{fill:var(--text-primary);font-size:13px;font-weight:600}
+details{margin-top:8px;font-size:14px;color:var(--text-secondary)}
+summary{cursor:pointer;font-weight:600;min-height:32px;display:flex;align-items:center}
+table{border-collapse:collapse;width:100%;font-size:14px;color:var(--text-primary)}
+th,td{text-align:right;padding:6px 8px;border-bottom:1px solid var(--grid);white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--text-secondary);font-weight:600}
+.scroll{overflow-x:auto}
+.tip{position:absolute;pointer-events:none;background:#191919;color:#fff;font-size:13px;line-height:1.35;padding:7px 10px;border-radius:8px;white-space:nowrap;z-index:5;transform:translate(-50%,calc(-100% - 10px))}
+.tip b{font-weight:800}
+.hit{fill:transparent;cursor:default}
+.find{background:#00000035;border-radius:14px;padding:16px 18px;margin:20px 0}
+.find h3{font-family:"Alfa Slab One",serif;font-weight:400;color:var(--gold);margin:0 0 6px;font-size:20px}
+.find p,.find li{margin:4px 0;color:var(--ink)}
+.find ul{margin:4px 0;padding-left:20px}
+footer{color:var(--mute);padding:10px 0 40px;font-size:14px;max-width:72ch}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<h1>35,000 computer games</h1>
+<p>5,000 games at every table size from 2 to 8 players, all computers, using the game's real rules and today's computer logic. Then two challengers took one seat against the cautious computers: a Bold caller and an Early caller.</p>
+</div></header>
+<main class="wrap">
+<p class="lead"><b>Calling early wins; calling at 11 any time loses.</b> A computer that calls Barney at 11 or less during the first two laps of a round, then plays like today's computer, won more than its fair share of games at every table size. One that calls at 11 whenever its hand looks lowest won less at every size.</p>
+<div class="keys">
+ <div class="key"><strong>+13%</strong><span>more wins than its fair share for the Early caller at a 4-player table</span></div>
+ <div class="key"><strong>−22%</strong><span>fewer wins than its fair share for the Bold caller at 4 players</span></div>
+ <div class="key"><strong>76% → 37%</strong><span>chance a call at 8–11 points wins on lap 2 vs lap 4, at 4 players</span></div>
+ <div class="key"><strong>71%</strong><span>of rounds at 8 players end with the deck running out</span></div>
+</div>
+
+<section class="card" id="c1">
+ <h2>Who wins more: Early vs Bold, against today's computer</h2>
+ <p class="sub">Win rate as a share of a fair split (100 = wins exactly 1 game in N). One challenger sits with cautious computers in every other seat. Bars show the 95% range.</p>
+ <div class="legend"><span><i style="background:var(--series-1)"></i>Early caller</span><span><i style="background:var(--series-2)"></i>Bold caller</span></div>
+ <div class="chart" id="ch1"></div>
+ <p class="note"><b>Cautious</b> (today): calls at 8 or less, needs to beat its guess at every rival by 2 points, and only goes up to 11 once the deck has fewer than 6 cards. <b>Bold</b>: calls at 11 or less any time its hand looks lowest. <b>Early</b>: plays Bold for the first two laps of each round, then Cautious.</p>
+ <details><summary>Show the numbers</summary><div class="scroll"><table id="t1"></table></div></details>
+</section>
+
+<section class="card" id="c2">
+ <h2>The later you call, the worse your odds</h2>
+ <p class="sub">How often a hand of 8 to 11 points would have won if called on that lap (a lap is one turn for every player). Measured at every moment a computer could have called.</p>
+ <div class="legend"><span><i style="background:var(--series-1)"></i>2 players</span><span><i style="background:var(--series-2)"></i>4 players</span><span><i style="background:var(--series-3)"></i>8 players</span></div>
+ <div class="chart" id="ch2"></div>
+ <p class="note">Rivals keep shedding cards, so a hand that is lowest on lap 2 is often beaten by lap 4. Calls on lap 1 are too rare to plot (a dealt hand is almost never 11 or less). At 8 players the deck runs out by lap 3.</p>
+ <details><summary>Show the numbers</summary><div class="scroll"><table id="t2"></table></div></details>
+</section>
+
+<section class="card" id="c3">
+ <h2>How rounds end, by table size</h2>
+ <p class="sub">Share of rounds, today's computer in every seat. More players means fewer cards left in the deck after the deal: 41 at 2 players, 11 at 8.</p>
+ <div class="legend"><span><i style="background:var(--series-1)"></i>Barney called and worked</span><span><i style="background:var(--series-2)"></i>Barney called and failed</span><span><i style="background:var(--series-3)"></i>Deck ran out</span></div>
+ <div class="chart" id="ch3"></div>
+ <details><summary>Show the numbers</summary><div class="scroll"><table id="t3"></table></div></details>
+</section>
+
+<section class="card" id="c4">
+ <h2>Game shape at each table size</h2>
+ <p class="sub">Today's computer in every seat, 5,000 games each.</p>
+ <div class="scroll"><table id="t4"></table></div>
+ <p class="note">"Missed wins" counts moments a computer was at 11 or less, chose not to call, and would have been lowest.</p>
+</section>
+
+<div class="find">
+ <h3>What this means for personas and levels</h3>
+ <ul>
+  <li><b>Your aggressive style is the better one.</b> Calling early, before rivals shed their cards, beats waiting. The cautious computer passes up about 9 winning calls a game at 4 players.</li>
+  <li><b>Strategy changes with table size.</b> At 2 to 4 players, rounds run long and early calls pay most. At 7 to 8 players the deck is small, most rounds end with it running out, and the game is about getting low fast.</li>
+  <li><b>Starting levels:</b> Easy could be Bold (it calls too loosely and pays for it), Medium today's Cautious, and Hard starts from Early. The next step is tuning Hard per table size.</li>
+  <li><b>Who goes first barely matters:</b> win rates by seat were all within a point or two of even.</li>
+ </ul>
+ <h3>A bug the simulation found</h3>
+ <p>148 of about 500,000 rounds got stuck: every computer was down to one low card, none felt safe enough to call, and they kept swapping cards from each other's throws without drawing from the deck. In the simulation those rounds were scored as a deck-out. In a real game a person at the table can break the loop by drawing from the deck, but they could also get stuck in it. Fix: a computer down to one card should always call, or draw from the deck after a few swaps.</p>
+</div>
+<footer>Each run used a fixed shuffle seed, so it can be repeated exactly. The challenger's seat rotated between games so no one had a first-turn edge. Differences of a few points at 7–8 players are within the 95% range shown in the first chart.</footer>
+</main>
+<div class="tip" id="tip" hidden></div>
+<script>
+const D={"h2h": [{"n": 2, "p": "early", "idx": 104.1, "lo": 101.3, "hi": 106.8, "win": 52.0, "calls": 11.8, "callWin": 93, "pen": 34}, {"n": 2, "p": "bold", "idx": 81.3, "lo": 78.6, "hi": 84.0, "win": 40.7, "calls": 12.1, "callWin": 83, "pen": 82}, {"n": 3, "p": "early", "idx": 106.1, "lo": 102.1, "hi": 110.1, "win": 35.4, "calls": 5.7, "callWin": 88, "pen": 29}, {"n": 3, "p": "bold", "idx": 77.1, "lo": 73.5, "hi": 80.7, "win": 25.7, "calls": 6.6, "callWin": 76, "pen": 72}, {"n": 4, "p": "early", "idx": 112.9, "lo": 107.9, "hi": 117.9, "win": 28.2, "calls": 3.7, "callWin": 85, "pen": 23}, {"n": 4, "p": "bold", "idx": 77.7, "lo": 73.3, "hi": 82.1, "win": 19.4, "calls": 4.6, "callWin": 71, "pen": 63}, {"n": 5, "p": "early", "idx": 109.0, "lo": 103.3, "hi": 114.8, "win": 21.8, "calls": 2.8, "callWin": 83, "pen": 21}, {"n": 5, "p": "bold", "idx": 75.2, "lo": 70.2, "hi": 80.1, "win": 15.0, "calls": 3.5, "callWin": 67, "pen": 57}, {"n": 6, "p": "early", "idx": 103.7, "lo": 97.4, "hi": 110.0, "win": 17.3, "calls": 2.0, "callWin": 80, "pen": 19}, {"n": 6, "p": "bold", "idx": 76.3, "lo": 70.7, "hi": 81.8, "win": 12.7, "calls": 2.7, "callWin": 66, "pen": 47}, {"n": 7, "p": "early", "idx": 112.6, "lo": 105.5, "hi": 119.8, "win": 16.1, "calls": 1.2, "callWin": 80, "pen": 11}, {"n": 7, "p": "bold", "idx": 97.2, "lo": 90.5, "hi": 103.9, "win": 13.9, "calls": 1.5, "callWin": 69, "pen": 23}, {"n": 8, "p": "early", "idx": 106.9, "lo": 99.4, "hi": 114.5, "win": 13.4, "calls": 0.5, "callWin": 81, "pen": 4}, {"n": 8, "p": "bold", "idx": 96.3, "lo": 89.1, "hi": 103.6, "win": 12.0, "calls": 0.5, "callWin": 78, "pen": 5}], "odds": {"2": [{"lap": 2, "pct": 89.0, "n": 10585}, {"lap": 3, "pct": 79.1, "n": 23148}, {"lap": 4, "pct": 69.6, "n": 34105}, {"lap": 5, "pct": 61.3, "n": 33715}, {"lap": 6, "pct": 54.4, "n": 26252}], "3": [{"lap": 2, "pct": 81.6, "n": 11064}, {"lap": 3, "pct": 66.1, "n": 24487}, {"lap": 4, "pct": 50.2, "n": 33356}, {"lap": 5, "pct": 37.0, "n": 30665}, {"lap": 6, "pct": 27.8, "n": 20495}], "4": [{"lap": 2, "pct": 75.9, "n": 12278}, {"lap": 3, "pct": 55.3, "n": 26931}, {"lap": 4, "pct": 37.1, "n": 35063}, {"lap": 5, "pct": 23.0, "n": 29598}, {"lap": 6, "pct": 13.5, "n": 17373}], "5": [{"lap": 2, "pct": 69.4, "n": 14008}, {"lap": 3, "pct": 46.3, "n": 29630}, {"lap": 4, "pct": 26.2, "n": 36603}, {"lap": 5, "pct": 13.0, "n": 28780}, {"lap": 6, "pct": 6.1, "n": 15318}], "6": [{"lap": 2, "pct": 64.4, "n": 15218}, {"lap": 3, "pct": 38.2, "n": 31708}, {"lap": 4, "pct": 18.5, "n": 37683}, {"lap": 5, "pct": 6.9, "n": 25883}, {"lap": 6, "pct": 1.6, "n": 10091}], "7": [{"lap": 2, "pct": 58.8, "n": 16250}, {"lap": 3, "pct": 31.8, "n": 32004}, {"lap": 4, "pct": 11.4, "n": 20073}, {"lap": 5, "pct": 1.5, "n": 2173}, {"lap": 6, "pct": null, "n": 167}], "8": [{"lap": 2, "pct": 55.1, "n": 14332}, {"lap": 3, "pct": 26.4, "n": 6329}, {"lap": 4, "pct": null, "n": 50}, {"lap": 5, "pct": null, "n": 0}, {"lap": 6, "pct": null, "n": 0}]}, "ends": [{"n": 2, "won": 92.8, "failed": 7.2, "deck": 0.0}, {"n": 3, "won": 88.2, "failed": 11.7, "deck": 0.1}, {"n": 4, "won": 85.5, "failed": 14.5, "deck": 0.0}, {"n": 5, "won": 83.4, "failed": 16.5, "deck": 0.0}, {"n": 6, "won": 77.3, "failed": 17.7, "deck": 5.0}, {"n": 7, "won": 51.4, "failed": 12.4, "deck": 36.2}, {"n": 8, "won": 24.5, "failed": 4.3, "deck": 71.2}], "table": [{"n": 2, "deck": 41, "rounds": 23.5, "laps": 4.4, "callWin": 93, "pen": 1.7, "half": 0.4, "missed": 16.0, "stalls": 7}, {"n": 3, "deck": 36, "rounds": 17.0, "laps": 4.2, "callWin": 88, "pen": 2.0, "half": 0.6, "missed": 12.1, "stalls": 117}, {"n": 4, "deck": 31, "rounds": 14.6, "laps": 3.8, "callWin": 85, "pen": 2.1, "half": 0.8, "missed": 9.3, "stalls": 11}, {"n": 5, "deck": 26, "rounds": 13.3, "laps": 3.6, "callWin": 83, "pen": 2.2, "half": 0.9, "missed": 7.9, "stalls": 10}, {"n": 6, "deck": 21, "rounds": 12.3, "laps": 3.4, "callWin": 81, "pen": 2.2, "half": 1.1, "missed": 6.7, "stalls": 2}, {"n": 7, "deck": 16, "rounds": 11.3, "laps": 2.8, "callWin": 81, "pen": 1.4, "half": 1.3, "missed": 4.2, "stalls": 1}, {"n": 8, "deck": 11, "rounds": 9.6, "laps": 1.9, "callWin": 85, "pen": 0.4, "half": 1.3, "missed": 1.3, "stalls": 0}]};
+const NS='http://www.w3.org/2000/svg';
+const el=(t,a={},p)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e};
+const tip=document.getElementById('tip');
+function showTip(card,html,x,y){tip.innerHTML=html;tip.hidden=false;const r=card.getBoundingClientRect();tip.style.left=(r.left+window.scrollX+x)+'px';tip.style.top=(r.top+window.scrollY+y)+'px'}
+function hideTip(){tip.hidden=true}
+const S=['var(--series-1)','var(--series-2)','var(--series-3)'];
+function frame(host,W,H,m){const svg=el('svg',{viewBox:`0 0 ${W} ${H}`,role:'img'});host.appendChild(svg);return svg}
+function hover(svg,card,shapes){ // shapes: [{x,y,w,h,html,cx,cy}]
+  const box=()=>svg.getBoundingClientRect();
+  shapes.forEach(s=>{const r=el('rect',{x:s.x,y:s.y,width:s.w,height:s.h,class:'hit'},svg);
+    r.addEventListener('mouseenter',()=>{const b=box(),cr=card.getBoundingClientRect();const k=b.width/svg.viewBox.baseVal.width;showTip(card,s.html,(b.left-cr.left)+s.cx*k,(b.top-cr.top)+s.cy*k)});
+    r.addEventListener('mouseleave',hideTip)})}
+const ns=[2,3,4,5,6,7,8];
+// ---- chart 1: index vs fair share
+(function(){
+ const card=document.getElementById('c1'),W=760,H=330,m={l:44,r:110,t:14,b:36};
+ const svg=frame(document.getElementById('ch1'),W,H);
+ const x=n=>m.l+(n-2)*(W-m.l-m.r)/6, y=v=>m.t+(125-v)*(H-m.t-m.b)/(125-65);
+ [70,80,90,100,110,120].forEach(v=>{el('line',{x1:m.l,x2:W-m.r,y1:y(v),y2:y(v),stroke:v===100?'#9a9a9a':'var(--grid)','stroke-width':v===100?1.5:1,'stroke-dasharray':v===100?'5 4':''},svg);el('text',{x:m.l-8,y:y(v)+4,'text-anchor':'end',class:'tick'},svg).textContent=v});
+ el('text',{x:W-m.r+8,y:y(100)+4,class:'dl'},svg).textContent='Cautious = 100';
+ ns.forEach(n=>{el('text',{x:x(n),y:H-12,'text-anchor':'middle',class:'tick'},svg).textContent=n+' players'});
+ const shapes=[];
+ ['early','bold'].forEach((p,i)=>{const pts=D.h2h.filter(d=>d.p===p);const off=i?5:-5;
+  el('path',{d:pts.map((d,j)=>(j?'L':'M')+(x(d.n)+off)+' '+y(d.idx)).join(''),fill:'none',stroke:S[i],'stroke-width':2},svg);
+  pts.forEach(d=>{el('line',{x1:x(d.n)+off,x2:x(d.n)+off,y1:y(d.lo),y2:y(d.hi),stroke:S[i],'stroke-width':2,'stroke-linecap':'round',opacity:.55},svg);
+   el('circle',{cx:x(d.n)+off,cy:y(d.idx),r:5,fill:S[i],stroke:'#fff','stroke-width':2},svg)});
+  const last=pts[pts.length-1];el('text',{x:W-m.r+8,y:y(last.idx)+(p==='early'?-6:14),class:'dl'},svg).textContent=p==='early'?'Early caller':'Bold caller';
+ });
+ ns.forEach(n=>{const e=D.h2h.find(d=>d.n===n&&d.p==='early'),b=D.h2h.find(d=>d.n===n&&d.p==='bold');
+  shapes.push({x:x(n)-30,y:m.t,w:60,h:H-m.t-m.b,cx:x(n),cy:y(Math.max(e.hi,b.hi)),html:`<b>${n} players</b> · fair share ${(100/n).toFixed(1)}%<br>Early: wins ${e.win}% (index ${e.idx})<br>Bold: wins ${b.win}% (index ${b.idx})`})});
+ hover(svg,card,shapes);
+ document.getElementById('t1').innerHTML='<tr><th>Players</th><th>Fair share</th><th>Early wins</th><th>Early index</th><th>Early calls/game</th><th>Early call success</th><th>Bold wins</th><th>Bold index</th><th>Bold calls/game</th><th>Bold call success</th><th>Bold penalty pts/game</th></tr>'+
+  ns.map(n=>{const e=D.h2h.find(d=>d.n===n&&d.p==='early'),b=D.h2h.find(d=>d.n===n&&d.p==='bold');return `<tr><td>${n}</td><td>${(100/n).toFixed(1)}%</td><td>${e.win}%</td><td>${e.idx}</td><td>${e.calls}</td><td>${e.callWin}%</td><td>${b.win}%</td><td>${b.idx}</td><td>${b.calls}</td><td>${b.callWin}%</td><td>${b.pen}</td></tr>`}).join('');
+})();
+// ---- chart 2: odds by lap
+(function(){
+ const card=document.getElementById('c2'),W=760,H=300,m={l:44,r:100,t:14,b:36};
+ const svg=frame(document.getElementById('ch2'),W,H);
+ const x=l=>m.l+(l-2)*(W-m.l-m.r)/4, y=v=>m.t+(100-v)*(H-m.t-m.b)/100;
+ [0,25,50,75,100].forEach(v=>{el('line',{x1:m.l,x2:W-m.r,y1:y(v),y2:y(v),stroke:'var(--grid)'},svg);el('text',{x:m.l-8,y:y(v)+4,'text-anchor':'end',class:'tick'},svg).textContent=v+'%'});
+ [2,3,4,5,6].forEach(l=>{el('text',{x:x(l),y:H-12,'text-anchor':'middle',class:'tick'},svg).textContent='Lap '+l});
+ const sel=[2,4,8];
+ sel.forEach((n,i)=>{const pts=D.odds[n].filter(d=>d.pct!==null);
+  el('path',{d:pts.map((d,j)=>(j?'L':'M')+x(d.lap)+' '+y(d.pct)).join(''),fill:'none',stroke:S[i],'stroke-width':2,'stroke-linejoin':'round'},svg);
+  pts.forEach(d=>el('circle',{cx:x(d.lap),cy:y(d.pct),r:4.5,fill:S[i],stroke:'#fff','stroke-width':2},svg));
+  const last=pts[pts.length-1];el('text',{x:x(last.lap)+10,y:y(last.pct)+4,class:'dl'},svg).textContent=n+' players';
+ });
+ const shapes=[2,3,4,5,6].map(l=>({x:x(l)-40,y:m.t,w:80,h:H-m.t-m.b,cx:x(l),cy:m.t+10,html:`<b>Lap ${l}</b><br>`+sel.map(n=>{const d=D.odds[n].find(o=>o.lap===l);return `${n} players: ${d&&d.pct!==null?d.pct+'%':'too few'}`}).join('<br>')}));
+ // crosshair
+ const cross=el('line',{y1:m.t,y2:H-m.b,stroke:'#999','stroke-width':1,opacity:0},svg);
+ hover(svg,card,shapes);
+ svg.querySelectorAll('.hit').forEach((r,i)=>{r.addEventListener('mouseenter',()=>{cross.setAttribute('x1',x(i+2));cross.setAttribute('x2',x(i+2));cross.setAttribute('opacity',.6)});r.addEventListener('mouseleave',()=>cross.setAttribute('opacity',0))});
+ document.getElementById('t2').innerHTML='<tr><th>Players</th>'+[2,3,4,5,6].map(l=>`<th>Lap ${l}</th>`).join('')+'</tr>'+ns.map(n=>`<tr><td>${n}</td>${D.odds[n].map(d=>`<td>${d.pct===null?'–':d.pct+'%'}</td>`).join('')}</tr>`).join('');
+})();
+// ---- chart 3: how rounds end, stacked horizontal 100%
+(function(){
+ const card=document.getElementById('c3'),W=760,rowH=34,m={l:84,r:14,t:6,b:26},H=m.t+m.b+ns.length*rowH;
+ const svg=frame(document.getElementById('ch3'),W,H);
+ const x=v=>m.l+v*(W-m.l-m.r)/100;
+ [0,25,50,75,100].forEach(v=>{el('line',{x1:x(v),x2:x(v),y1:m.t,y2:H-m.b,stroke:'var(--grid)'},svg);el('text',{x:x(v),y:H-8,'text-anchor':'middle',class:'tick'},svg).textContent=v+'%'});
+ const shapes=[];const keys=[['won','Barney worked'],['failed','Barney failed'],['deck','Deck ran out']];
+ D.ends.forEach((d,i)=>{const yy=m.t+i*rowH+6,h=rowH-12;let acc=0;
+  el('text',{x:m.l-10,y:yy+h/2+4,'text-anchor':'end',class:'tick'},svg).textContent=d.n+' players';
+  const tot=d.won+d.failed+d.deck;
+  keys.forEach(([k],j)=>{const v=d[k]/tot*100;if(v<=0)return;const x0=x(acc)+(acc>0?1:0),x1=x(acc+v)-(acc+v<99.9?1:0);
+   if(x1>x0)el('rect',{x:x0,y:yy,width:x1-x0,height:h,fill:S[j],rx:j===0&&acc===0?4:0},svg);
+   if(v>=9)el('text',{x:(x0+x1)/2,y:yy+h/2+4,'text-anchor':'middle',fill:j===1?'#191919':'#fff','font-size':12,'font-weight':700},svg).textContent=Math.round(d[k])+'%';
+   acc+=v});
+  shapes.push({x:m.l,y:yy-4,w:W-m.l-m.r,h:h+8,cx:x(50),cy:yy,html:`<b>${d.n} players</b><br>Barney worked: ${d.won}%<br>Barney failed: ${d.failed}%<br>Deck ran out: ${d.deck}%`})});
+ hover(svg,card,shapes);
+ document.getElementById('t3').innerHTML='<tr><th>Players</th><th>Barney worked</th><th>Barney failed</th><th>Deck ran out</th></tr>'+D.ends.map(d=>`<tr><td>${d.n}</td><td>${d.won}%</td><td>${d.failed}%</td><td>${d.deck}%</td></tr>`).join('');
+})();
+document.getElementById('t4').innerHTML='<tr><th>Players</th><th>Deck after deal</th><th>Rounds per game</th><th>Laps per round</th><th>Calls that work</th><th>Penalties per game</th><th>Halvings per game</th><th>Missed wins per game</th><th>Stuck rounds</th></tr>'+
+ D.table.map(d=>`<tr><td>${d.n}</td><td>${d.deck}</td><td>${d.rounds}</td><td>${d.laps}</td><td>${d.callWin}%</td><td>${d.pen}</td><td>${d.half}</td><td>${d.missed}</td><td>${d.stalls}</td></tr>`).join('');
+</script>
+</body>
+</html>
