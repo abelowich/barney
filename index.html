@@ -233,6 +233,7 @@ const sum=h=>h.reduce((a,c)=>a+val(c),0);
 const label=c=>(RN[rk(c)]||rk(c))+SUITS[st(c)];
 const sortHand=h=>[...h].sort((a,b)=>rk(a)-rk(b)||'SHDC'.indexOf(st(a))-'SHDC'.indexOf(st(b)));
 const LIMIT=11,PENALTY=40,END=200,HALVES=[50,100,150,200];
+const STALL_LAPS=3;   // a round ends, scored like an empty deck, after this many full laps with nobody drawing from the deck
 
 function shuffle(a){a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 function newDeck(){const d=[];for(const s of 'SHDC')for(let r=1;r<=13;r++)d.push(r+s);return shuffle(d)}
@@ -261,6 +262,7 @@ function deal(s0){
   s.hands={};s.order.forEach(id=>s.hands[id]=deck.splice(0,5));
   s.known={};s.order.forEach(id=>s.known[id]=[]);   // cards everyone saw a player take from a discard
   s.got={};                                          // each player's latest pickup: {c, d: from the deck, by: whose throw}
+  s.noDraw=0;                                        // turns in a row with nobody drawing from the deck
   s.prev=[deck.pop()];s.prevBy=null;s.dead=[];s.deck=deck;s.status='playing';s.result=null;
   s.log=['Round '+s.round+' dealt. '+s.names[s.order[s.turn]]+' goes first.'];
   return s;
@@ -278,13 +280,15 @@ function playTurn(s0,id,discard,take){
   s.got=s.got||{};s.got[id]={c:got,d:take==='deck',by:take==='deck'?null:s.prevBy};
   if(s.known){const k=(s.known[id]||[]).filter(c=>!discard.includes(c));if(take!=='deck')k.push(got);s.known[id]=k}
   s.dead.push(...s.prev);s.prev=discard;s.prevBy=id;
+  s.noDraw=take==='deck'?0:(s.noDraw||0)+1;
   s.turn=(s.turn+1)%s.order.length;
   s.log=[s.names[id]+' threw '+discard.map(label).join(' ')+' and took '+(take==='deck'?'from the deck':label(got)+' from '+from)+'.',...s.log].slice(0,8);
   if(!s.deck.length)return endRound(s,null);
+  if(s.noDraw>=STALL_LAPS*s.order.length)return endRound(s,null,true);
   return s;
 }
-/* id = who called Barney, or null when the deck ran out */
-function endRound(s0,id){
+/* id = who called Barney, or null when the deck ran out (stuck: nobody drew from the deck for STALL_LAPS laps) */
+function endRound(s0,id,stuck){
   const s=clone(s0);
   const pts={};s.order.forEach(p=>pts[p]=sum(s.hands[p]));
   const beaten=id?s.order.filter(p=>p!==id&&pts[p]<=pts[id]).length:0;
@@ -300,12 +304,12 @@ function endRound(s0,id){
   });
   const over=s.order.some(p=>s.totals[p]>=END);
   const low=Math.min(...s.order.map(p=>s.totals[p]));
-  s.result={caller:id,beaten,rows,winners:over?s.order.filter(p=>s.totals[p]===low):[]};
+  s.result={caller:id,stuck:!!stuck,beaten,rows,winners:over?s.order.filter(p=>s.totals[p]===low):[]};
   // one entry per round for the scoreline: a = points added, t = total after, f = p(enalty) h(alved) b(arney made)
   const cells={};rows.forEach(x=>cells[x.id]={a:x.add,t:x.after,f:(x.penalty?'p':'')+(x.halved?'h':'')+(x.id===id&&!beaten?'b':'')});
-  s.history=[...(s.history||[]),{d:!id,c:cells}];
+  s.history=[...(s.history||[]),{d:!id,x:!!stuck,c:cells}];
   s.status=over?'over':'roundover';
-  s.log=[(id?s.names[id]+' called Barney with '+pts[id]+'!':'The deck ran out. Everyone scores their hand.'),...s.log].slice(0,8);
+  s.log=[(id?s.names[id]+' called Barney with '+pts[id]+'!':stuck?'Nobody drew from the deck for '+STALL_LAPS+' laps, so the round ends. Everyone scores their hand.':'The deck ran out. Everyone scores their hand.'),...s.log].slice(0,8);
   return s;
 }
 function rematch(s0){const s=clone(s0);s.order.forEach(p=>s.totals[p]=0);s.round=0;s.starter=-1;s.history=[];return deal(s)}
@@ -428,7 +432,7 @@ function rulesHTML(){return `<details class="rules"><summary>How to play Barney<
 <li>At the start of your turn, if your hand is ${LIMIT} points or fewer, you may call <b>Barney</b> instead of discarding. The round ends.</li>
 <li>If the caller has the lowest hand outright, they score 0 for the round. Everyone else adds their hand to their total.</li>
 <li>If the caller isn't strictly lowest, they score a ${PENALTY}-point penalty for every player who is lower or tied, instead of their hand. Those players score 0; everyone else adds their hand.</li>
-<li>If the last card is drawn from the deck before anyone calls Barney, the round ends and everyone adds their hand to their total.</li>
+<li>If the last card is drawn from the deck before anyone calls Barney, the round ends and everyone adds their hand to their total. The same happens if nobody draws from the deck for ${STALL_LAPS} full laps around the table.</li>
 <li>Land exactly on 50, 100, 150 or 200 and your score is halved, to 25, 50, 75 or 100.</li>
 <li>The game ends when someone reaches ${END} or more. Lowest total wins.</li>
 </ol></details>`}
@@ -476,7 +480,7 @@ function rulesSheet(open){
     <h4>2 · Take one</h4><ul><li>The top of the deck, or</li><li>Any card from the last player’s throw</li></ul>
     <h4>Or call Barney</h4><ul><li>If your hand is ${LIMIT} or less at the start of your turn, slide to call Barney instead. The round ends right away.</li></ul>`,
    score:`<h4>When Barney is called</h4><ul><li><b>Caller is lowest:</b> the caller scores 0. Everyone else adds their hand.</li><li><b>Someone ties or beats the caller:</b> the caller gets +${PENALTY} for each of them, and nothing for their hand. Those players score 0. Everyone else adds their hand.</li></ul>
-    <h4>Deck runs out</h4><ul><li>The round ends and everyone adds their hand.</li></ul>
+    <h4>Deck runs out</h4><ul><li>The round ends and everyone adds their hand.</li><li>The same happens if nobody draws from the deck for ${STALL_LAPS} full laps around the table.</li></ul>
     <h4>Halving</h4><ul><li>Land exactly on 50, 100, 150 or 200 and your total is cut in half (to 25, 50, 75 or 100).</li></ul>
     <h4>Game over</h4><ul><li>When anyone reaches ${END}, the lowest total wins.</li></ul>`,
    cards:`<h4>Card values</h4><ul><li>Ace = 1</li><li>2 to 10 = face value</li><li>J, Q, K = 10</li></ul><h4>Goal</h4><ul><li>End each round with the lowest hand, and stay away from ${END}.</li></ul>`};
@@ -782,7 +786,7 @@ function lsCell(c){
 }
 function lineHTML(){
   const H=S.history||[];
-  return `<div class="board"><table class="ls"><thead><tr><th>Player</th>${H.map((h,i)=>`<th>R${i+1}${h.d?'<small>deck out</small>':''}</th>`).join('')}<th class="tot" style="font-family:inherit;font-size:13px">Total</th></tr></thead><tbody>${S.order.map(id=>`<tr><td>${esc(S.names[id])}</td>${H.map(h=>lsCell(h.c[id])).join('')}<td class="tot">${S.totals[id]}</td></tr>`).join('')}</tbody></table></div><div class="legend"><span><b class="p">+80</b> penalty</span><span><b class="h">½ → 25</b> halved</span><span><b class="b">B 0</b> called Barney and won the round</span></div>`;
+  return `<div class="board"><table class="ls"><thead><tr><th>Player</th>${H.map((h,i)=>`<th>R${i+1}${h.x?'<small>no draws</small>':h.d?'<small>deck out</small>':''}</th>`).join('')}<th class="tot" style="font-family:inherit;font-size:13px">Total</th></tr></thead><tbody>${S.order.map(id=>`<tr><td>${esc(S.names[id])}</td>${H.map(h=>lsCell(h.c[id])).join('')}<td class="tot">${S.totals[id]}</td></tr>`).join('')}</tbody></table></div><div class="legend"><span><b class="p">+80</b> penalty</span><span><b class="h">½ → 25</b> halved</span><span><b class="b">B 0</b> called Barney and won the round</span></div>`;
 }
 function wireSlide(el,fn){
   const kn=el.querySelector('.knob');let sx=null,max=0,k=0;
@@ -800,8 +804,8 @@ function renderResult(){
   const r=S.result;const caller=esc(S.names[r.caller]);
   const over=S.status==='over';
   const canDeal=mode==='local'||net.role==='host';
-  const head=over?`${r.winners.map(w=>esc(S.names[w])).join(' & ')} win${r.winners.length>1?'':'s'}!`:r.caller?'Barney!':'Deck’s out';
-  const sub=!r.caller?'The deck ran out before anyone called Barney. Everyone scores their hand.':r.beaten?`${caller} called it but ${caller==='You'?'weren’t':'wasn’t'} lowest: +${r.beaten*PENALTY} penalty, and anyone tied or lower scores 0.`:`${caller} called it and ${caller==='You'?'were lowest, so you score':'was lowest, so they score'} 0 this round.`;
+  const head=over?`${r.winners.map(w=>esc(S.names[w])).join(' & ')} win${r.winners.length>1?'':'s'}!`:r.caller?'Barney!':r.stuck?'Round’s stuck':'Deck’s out';
+  const sub=!r.caller?(r.stuck?`Nobody drew from the deck for ${STALL_LAPS} laps, so the round ended. Everyone scores their hand.`:'The deck ran out before anyone called Barney. Everyone scores their hand.'):r.beaten?`${caller} called it but ${caller==='You'?'weren’t':'wasn’t'} lowest: +${r.beaten*PENALTY} penalty, and anyone tied or lower scores 0.`:`${caller} called it and ${caller==='You'?'were lowest, so you score':'was lowest, so they score'} 0 this round.`;
   const ak=S.round+':'+S.status+':'+S.order.map(id=>S.totals[id]).join(',');const go=renderResult.k!==ak;renderResult.k=ak;
   ovl.innerHTML=`<div class="ov" role="dialog" aria-modal="true" aria-labelledby="rh"><div class="modal${go?' go':''}">
     <h2 id="rh">${head}</h2><p class="muted" style="margin-top:0">${over?'Final scores after round '+S.round+'. ':''}${sub}</p>
