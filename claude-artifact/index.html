@@ -395,7 +395,7 @@ function renderHome(){
     </div>
     <div class="box">
       <h3>Play vs computer</h3>
-      <p class="muted" style="margin:0">Practise on your own against computer players. Nothing to set up.</p>
+      <p class="muted" style="margin:0">Practice on your own against computer players. Nothing to set up.</p>
       <span id="botlbl" style="font-weight:600">How many computer players?</span>
       <div class="botseg" role="radiogroup" aria-labelledby="botlbl">${[1,2,3,4,5,6,7].map(k=>`<button class="ghost" role="radio" data-n="${k}" aria-checked="${k===nb}">${k}</button>`).join('')}</div>
       <button id="vsbots">Play vs ${nb} computer${nb>1?'s':''}</button>
