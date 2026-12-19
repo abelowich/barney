@@ -183,6 +183,15 @@ button.c{padding:0;min-height:0;border-radius:9px;font-weight:400}
 .lvseg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 .lvseg button{padding:6px 0;font-size:16px}
 .lvdesc{min-height:2.6em}
+.teachsw{display:flex;gap:10px;align-items:flex-start;cursor:pointer}
+.teachsw input{width:22px;height:22px;min-height:0;margin:2px 0 0;accent-color:var(--gold);flex:none}
+.whybox{position:fixed;left:50%;bottom:12px;transform:translateX(-50%);width:min(560px,calc(100vw - 24px));background:var(--rail);border:2px solid var(--gold);border-radius:14px;padding:12px 14px;z-index:60;box-shadow:0 10px 30px #0008}
+.whybox label{display:block;font-weight:600;margin-bottom:8px}
+.whybox .hint{font-size:14px;color:var(--mute);margin:6px 0 0}
+.teachtag{background:var(--gold);color:#2a0710}
+.vs{margin:14px 0 0;padding:12px 14px;border-radius:12px;background:#00000033;text-align:left}
+.vs h3{margin:0 0 6px;font-size:18px;color:var(--gold)}
+.vs ul{margin:6px 0 0;padding-left:18px}.vs li{margin:4px 0}
 .names{display:flex;flex-direction:column;gap:8px}
 .names .row input{flex:1}
 .names .row button{flex:none}
@@ -220,6 +229,7 @@ details.rules summary{cursor:pointer;font-weight:800;font-size:18px;min-height:4
 </main>
 <div id="ovl"></div>
 <div id="toast" class="toast" hidden></div>
+<div id="whybox" class="whybox" hidden></div>
 
 <script>
 {
@@ -409,7 +419,7 @@ function mediumMove(s,id,noCall){
   return {t:'turn',discard:best.discard,take:best.take};
 }
 function scheduleBot(){
-  if(mode!=='local'||!S||S.status!=='playing'||!isBot(S,S.order[S.turn])||scheduleBot.s===S)return;
+  if(mode!=='local'||!S||S.status!=='playing'||!isBot(S,S.order[S.turn])||scheduleBot.s===S||why.open)return;
   const s=scheduleBot.s=S,id=S.order[S.turn];
   setTimeout(()=>{if(S!==s||mode!=='local')return;const a=botMove(S,id);commit(a.t==='barney'?endRound(S,id):playTurn(S,id,a.discard,a.take))},1200);
 }
@@ -437,6 +447,7 @@ const backHTML=(cls='')=>`<div class="c back ${cls}"></div>`;
 /* ---------- home ---------- */
 function renderHome(){
   mode=null;S=null;hdr.innerHTML='';ovl.innerHTML='';rulesSheet(false);
+  why.open=false;const wb=document.getElementById('whybox');if(wb){wb.hidden=true;wb.innerHTML=''}
   const saved=store.get('barney-local');
   let nb=Math.min(7,Math.max(1,+store.get('barney-bots')||3));   // how many computer players
   let lv=LEVELS[store.get('barney-level')]?store.get('barney-level'):'medium';
@@ -469,6 +480,7 @@ function renderHome(){
       <span id="lvlbl" style="font-weight:600">How hard?</span>
       <div class="lvseg" role="radiogroup" aria-labelledby="lvlbl">${Object.keys(LEVELS).map(k=>`<button class="ghost" role="radio" data-l="${k}" aria-checked="${k===lv}">${LEVELS[k].name}</button>`).join('')}</div>
       <p class="muted lvdesc" id="lvdesc" style="margin:0">${LEVELS[lv].desc}</p>
+      ${online?`<label class="teachsw"><input type="checkbox" id="teach" ${store.get('barney-teach')?'checked':''}><span><b>Teach me mode</b><br><span class="muted" style="font-size:14px">Saves each of your turns, with an optional reason, to your private space in this game, so Claude can learn how you play. Each round’s recap shows where you and Hard chose differently.</span></span></label>`:''}
       <button id="vsbots">Play vs ${nb} computer${nb>1?'s':''}</button>
       ${saved?`<button id="resume" class="ghost">Resume saved game (round ${saved.round})</button>`:''}
     </div>
@@ -482,7 +494,10 @@ function renderHome(){
   const pickLv=k=>{lv=k;store.set('barney-level',k);lseg.querySelectorAll('[data-l]').forEach(b=>b.setAttribute('aria-checked',b.dataset.l===k));document.getElementById('lvdesc').textContent=LEVELS[k].desc};
   lseg.onclick=e=>{const b=e.target.closest('[data-l]');if(b)pickLv(b.dataset.l)};
   lseg.onkeydown=e=>{const d=e.key==='ArrowRight'||e.key==='ArrowDown'?1:e.key==='ArrowLeft'||e.key==='ArrowUp'?-1:0;if(!d)return;e.preventDefault();const k=keys[Math.min(keys.length-1,Math.max(0,keys.indexOf(lv)+d))];pickLv(k);lseg.querySelector(`[data-l="${k}"]`).focus()};
-  go.onclick=()=>startLocal(newGame([{id:'p0',name:'You'},...BOT_NAMES.slice(0,nb).map((n,i)=>({id:'p'+(i+1),name:n,bot:true}))],lv));
+  const tc=document.getElementById('teach');if(tc)tc.onchange=()=>store.set('barney-teach',tc.checked);
+  go.onclick=()=>{const g=newGame([{id:'p0',name:'You'},...BOT_NAMES.slice(0,nb).map((n,i)=>({id:'p'+(i+1),name:n,bot:true}))],lv);
+    if(tc&&tc.checked)g.teach={gid:Date.now().toString(36)+Math.random().toString(36).slice(2,6),n:0,moves:[]};
+    startLocal(g)};
   const rs=document.getElementById('resume');if(rs)rs.onclick=()=>startLocal(saved);
   if(online){
     document.getElementById('create').onclick=createRoom;
@@ -537,6 +552,7 @@ function startLocal(s){mode='local';S=s;ui={sel:[],pending:null,revealed:false,b
 function commit(next){
   if(mode==='local'){
     const turnChanged=next.turn!==S.turn||next.status!==S.status||next.round!==S.round;
+    if(next.teach&&S.status==='playing'&&next.status!=='playing')teachRound(next);
     S=next;ui.sel=[];ui.pending=null;if(turnChanged)ui.revealed=false;
     if(S.status==='over')store.del('barney-local');else store.set('barney-local',S);
     render();return Promise.resolve();
@@ -619,7 +635,7 @@ function render(){
   const hand=seated?sortHand(S.hands[viewer]):[];
   const remaining=ui.pending?hand.filter(c=>!ui.pending.includes(c)):hand;
 
-  hdr.innerHTML=(mode==='online'?`<span class="tag">Room ${esc(room.code)}</span> `:'')+`<span class="tag">Round ${S.round}</span> ${mode==='local'&&S.order.some(id=>isBot(S,id))?`<button class="ghost${ui.peek?' on':''}" id="peek" aria-pressed="${!!ui.peek}" style="min-height:36px;padding:4px 12px">${ui.peek?'Hide':'Peek at'} computer hands</button> `:''}<button class="ghost" id="rulesbtn" aria-haspopup="dialog" aria-expanded="false" style="min-height:36px;padding:4px 12px">📖 Rules</button> <button class="ghost" id="quit" style="min-height:36px;padding:4px 12px">Leave</button>`;
+  hdr.innerHTML=(mode==='online'?`<span class="tag">Room ${esc(room.code)}</span> `:'')+`<span class="tag">Round ${S.round}</span> ${mode==='local'&&S.teach?'<span class="tag teachtag">Teach me</span> ':''}${mode==='local'&&S.order.some(id=>isBot(S,id))?`<button class="ghost${ui.peek?' on':''}" id="peek" aria-pressed="${!!ui.peek}" style="min-height:36px;padding:4px 12px">${ui.peek?'Hide':'Peek at'} computer hands</button> `:''}<button class="ghost" id="rulesbtn" aria-haspopup="dialog" aria-expanded="false" style="min-height:36px;padding:4px 12px">📖 Rules</button> <button class="ghost" id="quit" style="min-height:36px;padding:4px 12px">Leave</button>`;
 
   const opps=S.order.filter(id=>mode==='online'||botTurn?id!==viewer:id!==cur||hidden);
   const prevName=S.prevBy?(S.prevBy===viewer?'Your discard':esc(poss(S.names[S.prevBy]))+' discard'):'Starting card';
@@ -691,9 +707,9 @@ function render(){
   if(hd)hd.onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;const c=b.dataset.c;ui.sel=ui.sel.includes(c)?ui.sel.filter(x=>x!==c):[...ui.sel,c];render()};
   const th=document.getElementById('throw');if(th)th.onclick=()=>{if(!kind(ui.sel))return;ui.pending=[...ui.sel];ui.sel=[];render()};
   const un=document.getElementById('undo');if(un)un.onclick=()=>{ui.sel=ui.pending;ui.pending=null;render()};
-  const ba=document.getElementById('barney');if(ba)wireSlide(ba,()=>commit(endRound(S,viewer)));
-  const dk=document.getElementById('deck');if(dk)dk.onclick=()=>commit(playTurn(S,viewer,ui.pending,'deck'));
-  app.querySelectorAll('[data-take]').forEach(b=>b.onclick=()=>commit(playTurn(S,viewer,ui.pending,b.dataset.take)));
+  const ba=document.getElementById('barney');if(ba)wireSlide(ba,()=>teachCommit(endRound(S,viewer),viewer,{t:'barney'}));
+  const dk=document.getElementById('deck');if(dk)dk.onclick=()=>teachCommit(playTurn(S,viewer,ui.pending,'deck'),viewer,{t:'turn',discard:ui.pending,take:'deck'});
+  app.querySelectorAll('[data-take]').forEach(b=>b.onclick=()=>teachCommit(playTurn(S,viewer,ui.pending,b.dataset.take),viewer,{t:'turn',discard:ui.pending,take:b.dataset.take}));
   app.querySelectorAll('.board').forEach(b=>b.scrollLeft=b.scrollWidth);
   renderResult();
   scheduleBot();
@@ -741,11 +757,60 @@ function renderResult(){
     <h2 id="rh">${head}</h2><p class="muted" style="margin-top:0">${over?'Final scores after round '+S.round+'. ':''}${sub}</p>
     ${[...r.rows].sort((a,b)=>a.pts-b.pts).map(x=>{const won=x.id===r.caller&&!x.penalty;return `<div class="res${x.penalty?' penrow':x.halved?' halfrow':''}"><div>${x.penalty?'<span class="emo shake">😬</span>':x.halved?'<span class="emo dance">🎉</span>':won?'<span class="emo dance">🕺</span>':''}<b>${esc(S.names[x.id])}</b>${x.id===r.caller?' <span class="muted">· called Barney</span>':''}<div class="h">${x.hand.map(c=>cardHTML(c)).join('')}</div>${x.penalty?`<span class="stamp p">+${x.penalty} PENALTY</span> `:''}${x.halved?'<span class="stamp h">HALVED!</span>':''}</div>
       <div class="t"><span class="muted">hand ${x.pts}</span>${x.penalty?` <span class="pen">penalty +${x.penalty}</span>`:''}${x.add===0?' <span class="half">scores 0</span>':''}<big>${x.after}</big>${x.halved?`<span class="half">halved from ${x.after*2}</span>`:`<span class="muted">was ${x.before}</span>`}</div></div>`}).join('')}
+    ${mode==='local'&&S.teach?vsHTML():''}
     ${over?`<h3 style="margin:16px 0 8px;font-size:20px;color:var(--gold)">Scoreline</h3>${lineHTML()}`:''}
     <div class="bar">${canDeal?`<button id="next">${over?'Play again':'Deal round '+(S.round+1)}</button>`:`<span class="muted">Waiting for the host to deal…</span>`}<button class="ghost" id="home">Leave table</button></div>
   </div></div>`;
   const nx=document.getElementById('next');if(nx)nx.onclick=()=>{nx.disabled=true;commit(over?rematch(S):deal(S))};
   document.getElementById('home').onclick=()=>{if(mode==='online')leaveRoom();else if(over)store.del('barney-local');renderHome()};
+}
+
+/* ---------- teach me mode (Claude version only) ---------- */
+// Each of your turns is saved to data/users/<your id>/ (private to you) with what Hard would have done in your seat.
+const why={open:false,id:null};
+const mvText=(m,base)=>m.t==='barney'?'called Barney':`${base?'thrown':'threw'} ${[...m.discard].sort((x,y)=>rk(x)-rk(y)).map(label).join(' ')} and ${base?'taken':'took'} ${m.take==='deck'?'from the deck':m.take}`;
+const sameMove=(a,b)=>a.t===b.t&&(a.t==='barney'||(a.take===b.take&&a.discard.length===b.discard.length&&a.discard.every(c=>b.discard.includes(c))));
+function teachCommit(next,id,mv){
+  if(!(mode==='local'&&S.teach))return commit(next);
+  const s0=S;let hard=null;try{hard=hardMove(s0,id)}catch(e){}
+  const you=mv.t==='barney'?{t:'barney'}:{t:'turn',discard:[...mv.discard],take:mv.take==='deck'?'deck':label(mv.take)};
+  const hd=hard&&(hard.t==='barney'?{t:'barney'}:{t:'turn',discard:hard.discard,take:hard.take==='deck'?'deck':label(hard.take)});
+  const n=(s0.teach.n||0)+1,docId=s0.teach.gid+'-'+String(n).padStart(3,'0');
+  const same=!!hd&&sameMove({...you,discard:you.discard||[]},{...hd,discard:hd.discard||[]});
+  next.teach={...s0.teach,n,moves:[...(s0.teach.moves||[]).filter(x=>x.r===s0.round),{r:s0.round,n,you:mvText(you),hard:hd?mvText(hd,true):'?',same}]};
+  const doc={kind:'turn',gid:s0.teach.gid,n,round:s0.round,level:s0.level||'medium',players:s0.order.length,
+    hand:s0.hands[id].map(label),pts:sum(s0.hands[id]),total:s0.totals[id],
+    throwFrom:s0.prevBy?s0.names[s0.prevBy]:'starting card',prev:s0.prev.map(label),deck:s0.deck.length,
+    rivals:s0.order.filter(p=>p!==id).map(p=>({name:s0.names[p],cards:s0.hands[p].length,known:((s0.known&&s0.known[p])||[]).map(label),total:s0.totals[p]})),
+    you:{...you,discard:(you.discard||[]).map(label)},got:next.got&&next.got[id]&&mv.t!=='barney'?label(next.got[id].c):null,
+    hard:hd?{...hd,discard:(hd.discard||[]).map(label)}:null,same,peek:!!ui.peek,why:'',at:Date.now()};
+  db.doc('data/users/'+me+'/'+docId).set(doc).catch(()=>toast('Couldn’t save this turn for Teach me mode.'));
+  openWhy(docId,you);
+  return commit(next);
+}
+function openWhy(docId,you){
+  const box=document.getElementById('whybox');why.open=true;why.id=docId;
+  const q=you.t==='barney'?'Why did you call Barney?':`Why did you throw ${you.discard.map(label).join(' ')} and take ${you.take==='deck'?'from the deck':you.take}?`;
+  box.innerHTML=`<label for="whyin">${esc(q)}</label><div class="row"><input id="whyin" maxlength="300" placeholder="Optional: a few words" autocomplete="off"><button id="whysave">Save</button><button class="ghost" id="whyskip">Skip</button></div><p class="hint">The computers wait until you save or skip.</p>`;
+  box.hidden=false;const inp=document.getElementById('whyin');
+  const close=text=>{if(!why.open)return;why.open=false;box.hidden=true;box.innerHTML='';
+    if(text)db.doc('data/users/'+me+'/'+docId).update({why:text}).catch(()=>toast('Couldn’t save your reason.'));
+    scheduleBot()};
+  document.getElementById('whysave').onclick=()=>close(inp.value.trim());
+  document.getElementById('whyskip').onclick=()=>close('');
+  inp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();close(inp.value.trim())}else if(e.key==='Escape')close('')};
+  setTimeout(()=>inp.focus(),0);
+}
+function teachRound(s){
+  const r=s.result;if(!r||!db||!me)return;
+  db.doc('data/users/'+me+'/'+s.teach.gid+'-r'+String(s.round).padStart(2,'0')).set({kind:'round',gid:s.teach.gid,round:s.round,level:s.level||'medium',
+    caller:r.caller?s.names[r.caller]:null,stuck:!!r.stuck,beaten:r.beaten||0,
+    rows:r.rows.map(x=>({name:s.names[x.id],hand:x.hand.map(label),pts:x.pts,add:x.after-x.before,total:x.after,halved:!!x.halved})),at:Date.now()}).catch(()=>{});
+}
+function vsHTML(){
+  const ms=(S.teach.moves||[]).filter(x=>x.r===S.round);if(!ms.length)return '';
+  const same=ms.filter(x=>x.same).length,diff=ms.filter(x=>!x.same);
+  return `<div class="vs"><h3>You vs Hard: ${same} of ${ms.length} move${ms.length>1?'s':''} the same</h3>${diff.length?`<ul>${diff.map(x=>`<li><b>Turn ${ms.indexOf(x)+1}.</b> You ${esc(x.you)}. Hard would have ${esc(x.hard)}.</li>`).join('')}</ul>`:'<p class="muted" style="margin:0">Hard would have made every one of your moves.</p>'}</div>`;
 }
 
 /* ---------- boot ---------- */
