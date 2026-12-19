@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Wraparound crowns</title>
+<meta name="claude:search" content="Wraparound crowns is a logic puzzle game played on a grid of colored regions: place one crown in every row, column and region so that no two crowns touch. The board wraps like a torus, so the top edge touches the bottom and the left edge touches the right. It has a seeded generator with unique solutions, three difficulty levels, sizes 6 to 10, hints that explain each deduction, and undo. It resembles Star Battle and queens-style region puzzles, drawn as a pastel tile board on a cobalt blue ground.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+  --bg:light-dark(#1f45c9,#0b1747);--on:#fff;--soft:light-dark(#c9d4ff,#9fb0ea);
+  --tray:light-dark(#fff,#14204f);--ink:light-dark(#14204f,#eef1ff);--mute:light-dark(#4d5a85,#aab4dc);
+  --band:light-dark(#e9edff,#101d55);--line:light-dark(#d6dcf2,#2a3770);
+  --coral:#ff5a4e;--edge:#14204f;--thin:rgb(20 32 79 / .16)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--on);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(22px,3.5vw,48px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1180px;margin:0 auto}
+header.band{padding-bottom:8px}
+h1{font:700 clamp(32px,5vw,50px)/1.05 Outfit,Inter,sans-serif;margin:0 0 8px}
+header p{margin:0;color:var(--soft);max-width:62ch}
+.game{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:clamp(18px,3vw,40px);align-items:start}
+@media(max-width:820px){.game{grid-template-columns:minmax(0,1fr)}}
+.tray{background:var(--tray);color:var(--ink);border-radius:20px;padding:clamp(10px,2vw,20px);box-shadow:0 18px 0 -8px rgb(0 0 0 / .18)}
+.stage{position:relative;max-width:620px;margin:0 auto}
+#board{display:grid;user-select:none;-webkit-user-select:none;touch-action:none;border-radius:10px;overflow:hidden}
+.cell{position:relative;overflow:hidden;background:light-dark(var(--c),color-mix(in oklab,var(--c) 80%,#0b1747));cursor:pointer;outline:none}
+.cell.real{aspect-ratio:1}
+.cell .in{position:absolute;inset:0;display:grid;place-items:center}
+.halo{cursor:default;filter:saturate(.55);opacity:.5}
+.halo .in{width:var(--cs);height:var(--cs);inset:auto}
+.halo.hl .in{right:0}.halo.hr .in{left:0}.halo.ht .in{bottom:0}.halo.hb .in{top:0}
+.halo:not(.hl):not(.hr) .in{left:0;right:0;width:auto}
+.halo:not(.ht):not(.hb) .in{top:0;bottom:0;height:auto}
+#board.nohalo .halo{display:none}
+.cell:focus-visible{z-index:2;box-shadow:inset 0 0 0 3px var(--coral)!important}
+.x{width:30%;height:30%;color:var(--edge);opacity:.7}
+.dot{width:14%;aspect-ratio:1;border-radius:50%;background:var(--edge);opacity:.28}
+.crown{width:68%;height:68%}
+.bad .crown path.b{fill:var(--coral)}
+.why .in::after{content:"";position:absolute;inset:12%;border:3px solid var(--edge);border-radius:50%;opacity:.8}
+.tx .in::before,.tq .in::before{content:"";position:absolute;inset:8%;border:3px dashed var(--coral);border-radius:8px}
+@media(prefers-reduced-motion:no-preference){.tx .in::before,.tq .in::before{animation:pulse 1s ease-in-out infinite alternate}.pop{animation:pop .25s ease-out}}
+@keyframes pulse{to{transform:scale(.86)}}
+@keyframes pop{from{transform:scale(.4)}}
+.seam{position:absolute;border:2px dashed var(--coral);border-radius:4px;pointer-events:none}
+#board.nohalo~.seam{display:none}
+.win{position:absolute;inset:0;display:none;place-items:center;background:rgb(11 23 71 / .55);border-radius:10px}
+.win.on{display:grid}
+.win div{background:var(--tray);color:var(--ink);padding:22px 26px;border-radius:16px;text-align:center;max-width:80%}
+.win h2{font:700 30px/1.1 Outfit,sans-serif;margin:0 0 6px}
+.win p{margin:0 0 14px;color:var(--mute)}
+.side{display:grid;gap:16px}
+.stats{display:flex;gap:10px;flex-wrap:wrap}
+.stat{flex:1 1 90px;background:rgb(255 255 255 / .1);border-radius:14px;padding:10px 14px}
+.stat b{display:block;font:700 30px/1.1 Outfit,sans-serif}
+.stat span{font-size:14px;color:var(--soft)}
+.panel{background:var(--tray);color:var(--ink);border-radius:18px;padding:16px;display:grid;gap:14px}
+.panel h3{margin:0;font:600 15px/1.2 Inter,sans-serif;color:var(--mute)}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+button{font:600 16px Inter,sans-serif;min-height:44px;padding:0 14px;border-radius:12px;border:2px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--mute)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+button[aria-pressed=true]{background:var(--ink);color:var(--tray);border-color:var(--ink)}
+button.go{background:var(--coral);border-color:var(--coral);color:#fff}
+button:disabled{opacity:.45;cursor:default}
+.tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.tog{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer}
+.tog input{width:22px;height:22px;accent-color:var(--coral)}
+#hint{display:none;background:var(--band);border-radius:14px;padding:12px 14px}
+#hint.on{display:block}
+#hint p{margin:0 0 10px}
+.code{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.code input{font:16px Inter,sans-serif;min-height:44px;padding:0 12px;border-radius:12px;border:2px solid var(--line);background:transparent;color:var(--ink);flex:1 1 120px;width:120px}
+.small{font-size:14px;color:var(--mute);margin:0}
+#busy{color:var(--soft);min-height:1.5em;margin:6px 0 0;text-align:center}
+.rules{background:var(--band);color:var(--ink)}
+.rules h2{font:700 clamp(26px,3.4vw,36px)/1.1 Outfit,sans-serif;margin:0 0 18px}
+.rl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:18px}
+.rl div{background:var(--tray);border-radius:16px;padding:16px}
+.rl b{display:block;font:700 19px/1.2 Outfit,sans-serif;margin-bottom:4px}
+.rl p{margin:0;color:var(--mute)}
+.rules .wrap>p{max-width:70ch;margin:22px 0 0}
+kbd{font:600 14px Inter,sans-serif;border:1px solid var(--line);border-radius:6px;padding:1px 6px}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+  <h1>Wraparound crowns</h1>
+  <p>One crown in every row, column and colour. No two crowns may touch, and every edge wraps around: the faded strip around the board shows what lies beyond each side.</p>
+</div></header>
+
+<main class="band"><div class="wrap game">
+  <section class="tray">
+    <div class="stage" id="stage">
+      <div id="board" role="grid" aria-label="Puzzle board"></div>
+      <div class="seam" id="seam"></div>
+      <div class="win" id="win"><div><h2>Solved</h2><p id="winTxt"></p><button class="go" id="again">Next puzzle</button></div></div>
+    </div>
+    <p id="busy" aria-live="polite"></p>
+  </section>
+
+  <aside class="side">
+    <div class="stats">
+      <div class="stat"><b id="time">0:00</b><span>Time</span></div>
+      <div class="stat"><b id="count">0/8</b><span>Crowns</span></div>
+      <div class="stat"><b id="best">–</b><span>Best here</span></div>
+    </div>
+
+    <div class="panel">
+      <h3>Size</h3>
+      <div class="seg" id="sizes"></div>
+      <h3>Difficulty</h3>
+      <div class="seg" id="diffs"></div>
+      <button class="go" id="new">New puzzle</button>
+    </div>
+
+    <div class="panel">
+      <div class="tools">
+        <button id="undo">Undo</button>
+        <button id="clear">Clear</button>
+        <button id="hintBtn">Hint</button>
+      </div>
+      <div id="hint" aria-live="polite"><p id="hintTxt"></p><button id="applyHint">Apply this step</button></div>
+      <label class="tog"><input type="checkbox" id="auto"> Dot the cells your crowns block</label>
+      <label class="tog"><input type="checkbox" id="halo"> Show the wrapped edges</label>
+      <p class="small">Tap once for ×, twice for a crown. Drag to cross out a run of cells. Keys: arrows move (they wrap too), <kbd>Space</kbd> cycles, <kbd>Q</kbd> crown, <kbd>X</kbd> cross, <kbd>Ctrl Z</kbd> undo.</p>
+    </div>
+
+    <div class="panel">
+      <h3>Puzzle code</h3>
+      <div class="code"><input id="code" aria-label="Puzzle code" spellcheck="false" autocomplete="off"><button id="play">Play code</button></div>
+      <p class="small">The same code gives the same puzzle anywhere, so you can send one to a friend.</p>
+    </div>
+  </aside>
+</div></main>
+
+<section class="band rules"><div class="wrap">
+  <h2>How the wrap changes things</h2>
+  <div class="rl">
+    <div><b>One per line</b><p>Every row and every column holds exactly one crown.</p></div>
+    <div><b>One per colour</b><p>Every coloured region holds exactly one crown. Regions can wrap across an edge, too.</p></div>
+    <div><b>No touching</b><p>Crowns can't sit side by side or corner to corner, and that includes across the edges.</p></div>
+    <div><b>No safe corners</b><p>The top-left cell touches the top-right, bottom-left and bottom-right cells. Every cell has eight neighbours.</p></div>
+  </div>
+  <p>Each puzzle has exactly one solution, and the logic solver checks that it can be reached without guessing. Easy needs only singles and "every option blocks this cell". Medium adds squeezes: two or more regions packed into the same number of rows or columns. Hard adds what-ifs: a crown here would leave a region with no room. Hint shows the next step and explains why.</p>
+</div></section>
+
+<script src="engine.js"></script>
+<script>
+{
+const C = window.Crowns;
+const COLS = ['#f6cd4c','#8fdcc8','#f7a3b5','#a3c3fa','#c9b4f4','#f8a46a','#c3e384','#e6d3ad','#ccd3db','#5fb8c2'];
+const NAMES = ['yellow','mint','pink','sky','lilac','orange','lime','sand','silver','teal'];
+const DIFFS = ['Easy','Medium','Hard'];
+const $ = id => document.getElementById(id);
+const CROWN = '<svg class="crown" viewBox="0 0 24 24" aria-hidden="true"><path class="b" d="M3.2 8.2 7.6 12 12 4.6 16.4 12l4.4-3.8-1.9 10.3H5.1z" fill="#14298a" stroke="#0b1747" stroke-width="1" stroke-linejoin="round"/><rect x="5" y="18.6" width="14" height="2.4" rx="1" fill="#0b1747"/><circle cx="12" cy="4.4" r="1.6" fill="#f6cd4c"/><circle cx="3.2" cy="8" r="1.4" fill="#f6cd4c"/><circle cx="20.8" cy="8" r="1.4" fill="#f6cd4c"/><circle cx="12" cy="14.2" r="1.5" fill="#ff5a4e"/></svg>';
+const XMARK = '<svg class="x" viewBox="0 0 10 10" aria-hidden="true"><path d="M1.5 1.5l7 7M8.5 1.5l-7 7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
+
+const store = {
+  get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
+};
+const prefs = Object.assign({ n: 8, diff: 2, halo: true, auto: false }, store.get('wc-prefs') || {});
+let S = null, P = null, hint = null, drag = null, focusI = 0, cells = [];
+
+const codeOf = s => `${s.n}${'EMH'[s.diff - 1]}-${s.seed}`;
+const fmt = ms => { const t = Math.floor(ms / 1000); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
+const elapsed = () => S.elapsed + (S.t0 && !S.done ? Date.now() - S.t0 : 0);
+
+function save() {
+  store.set('wc-game', { ...S, elapsed: elapsed(), t0: S.t0 ? 1 : 0 });
+  store.set('wc-prefs', prefs);
+}
+
+// ---------- puzzle setup ----------
+function newGame(n, diff, seed) {
+  if (seed == null) seed = 1 + Math.floor(Math.random() * 999999);
+  $('busy').textContent = 'Building a puzzle with one solution…';
+  setTimeout(() => {
+    const pz = C.generate(n, diff, seed);
+    S = { n, diff, seed, reg: pz.reg, sol: pz.sol, level: pz.level, marks: new Array(n * n).fill(0), hist: [], elapsed: 0, t0: 0, done: false };
+    $('busy').textContent = pz.level !== diff ? `This one rated ${DIFFS[pz.level - 1].toLowerCase()}.` : '';
+    setup();
+  }, 20);
+}
+
+function setup() {
+  P = C.prep(S.n, S.reg);
+  hint = null;
+  prefs.n = S.n; prefs.diff = S.diff;
+  build();
+  renderControls();
+  $('code').value = codeOf(S);
+  render();
+  save();
+}
+
+function build() {
+  const n = S.n, b = $('board'), h = '.45fr';
+  b.style.gridTemplateColumns = b.style.gridTemplateRows = prefs.halo ? `${h} repeat(${n},1fr) ${h}` : `repeat(${n},1fr)`;
+  b.classList.toggle('nohalo', !prefs.halo);
+  const reg = S.reg, at = (r, c) => reg[((r + n) % n) * n + ((c + n) % n)];
+  const edge = (a, b2) => a === b2 ? 'var(--thin)' : 'var(--edge)';
+  const w = (a, b2) => a === b2 ? 1 : 2;
+  let html = '';
+  for (let R = -1; R <= n; R++) for (let Cc = -1; Cc <= n; Cc++) {
+    const r = (R + n) % n, c = (Cc + n) % n, i = r * n + c, g = reg[i];
+    const real = R >= 0 && R < n && Cc >= 0 && Cc < n;
+    const t = at(r - 1, c), rt = at(r, c + 1), bt = at(r + 1, c), l = at(r, c - 1);
+    const sh = `inset 0 ${w(g, t)}px 0 ${edge(g, t)},inset -${w(g, rt)}px 0 0 ${edge(g, rt)},inset 0 -${w(g, bt)}px 0 ${edge(g, bt)},inset ${w(g, l)}px 0 0 ${edge(g, l)}`;
+    const cls = real ? 'real' : 'halo' + (Cc < 0 ? ' hl' : '') + (Cc >= n ? ' hr' : '') + (R < 0 ? ' ht' : '') + (R >= n ? ' hb' : '');
+    const lab = real ? ` role="gridcell" tabindex="-1" aria-label="Row ${r + 1}, column ${c + 1}, ${NAMES[g]}"` : ' aria-hidden="true"';
+    html += `<div class="cell ${cls}" data-i="${i}" style="--c:${COLS[g]};box-shadow:${sh}"${lab}><div class="in"></div></div>`;
+  }
+  b.innerHTML = html;
+  cells = [...b.querySelectorAll('.cell')];
+  focusI = Math.min(focusI, n * n - 1);
+  b.querySelector(`.real[data-i="${focusI}"]`).tabIndex = 0;
+  sizeSeam();
+}
+
+function sizeSeam() {
+  const b = $('board'), cell = b.querySelector('.real');
+  if (!cell) return;
+  const cs = cell.getBoundingClientRect().width;
+  b.style.setProperty('--cs', cs + 'px');
+  const first = cell.offsetLeft, top = cell.offsetTop, sz = cs * S.n;
+  Object.assign($('seam').style, { left: first + 'px', top: top + 'px', width: sz + 'px', height: sz + 'px' });
+}
+const ro = new ResizeObserver(() => S && sizeSeam());
+ro.observe($('board'));
+
+// ---------- drawing ----------
+function conflicts() {
+  const bad = new Set();
+  for (let i = 0; i < S.marks.length; i++) if (S.marks[i] === 2)
+    for (const j of P.att[i]) if (S.marks[j] === 2) { bad.add(i); bad.add(j); }
+  return bad;
+}
+function blocked() {
+  const s = new Set();
+  S.marks.forEach((m, i) => { if (m === 2) for (const j of P.att[i]) s.add(j); });
+  return s;
+}
+
+function render(popI) {
+  const bad = conflicts(), blk = prefs.auto ? blocked() : null;
+  const why = new Set(hint && hint.why || []), tx = new Set(hint && hint.x || []), tq = new Set(hint && hint.q || []);
+  for (const el of cells) {
+    const i = +el.dataset.i, m = S.marks[i];
+    const html = m === 2 ? CROWN : m === 1 ? XMARK : blk && blk.has(i) ? '<span class="dot"></span>' : '';
+    const inn = el.firstChild;
+    if (inn.dataset.h !== html) { inn.innerHTML = html; inn.dataset.h = html; if (i === popI && m) inn.classList.add('pop'); else inn.classList.remove('pop'); }
+    el.classList.toggle('bad', bad.has(i));
+    el.classList.toggle('why', why.has(i) && !tx.has(i) && !tq.has(i));
+    el.classList.toggle('tx', tx.has(i));
+    el.classList.toggle('tq', tq.has(i));
+    if (el.classList.contains('real')) el.setAttribute('aria-label', el.getAttribute('aria-label').replace(/(, (crown|crossed out))?$/, m === 2 ? ', crown' : m === 1 ? ', crossed out' : ''));
+  }
+  const crowns = S.marks.filter(m => m === 2).length;
+  $('count').textContent = `${crowns}/${S.n}`;
+  $('undo').disabled = !S.hist.length;
+  const best = (store.get('wc-best') || {})[`${S.n}-${S.diff}`];
+  $('best').textContent = best ? fmt(best) : '–';
+  $('hint').classList.toggle('on', !!hint);
+  if (hint) { $('hintTxt').textContent = hint.text; $('applyHint').style.display = hint.x.length || hint.q.length ? '' : 'none'; }
+  $('hintBtn').disabled = S.done;
+  $('win').classList.toggle('on', S.done);
+  tick();
+}
+
+function renderControls() {
+  $('sizes').innerHTML = [6, 7, 8, 9, 10].map(n => `<button data-n="${n}" aria-pressed="${n === prefs.n}">${n}×${n}</button>`).join('');
+  $('diffs').innerHTML = DIFFS.map((d, k) => `<button data-d="${k + 1}" aria-pressed="${k + 1 === prefs.diff}">${d}</button>`).join('');
+  $('auto').checked = prefs.auto;
+  $('halo').checked = prefs.halo;
+}
+
+function tick() {
+  if (S) $('time').textContent = fmt(elapsed());
+}
+setInterval(tick, 500);
+
+// ---------- moves ----------
+function snapshotHist() {
+  S.hist.push(S.marks.slice());
+  if (S.hist.length > 300) S.hist.shift();
+}
+function touched() {
+  if (!S.t0 && !S.done) S.t0 = Date.now();
+  hint = null;
+}
+function setMark(i, v) { S.marks[i] = v; }
+function afterMove(popI) {
+  checkWin();
+  render(popI);
+  save();
+}
+function checkWin() {
+  const crowns = S.marks.filter(m => m === 2).length;
+  if (crowns !== S.n || conflicts().size) return;
+  for (let g = 0; g < S.n; g++) if (!P.groups[2 * S.n + g].cells.some(i => S.marks[i] === 2)) return;
+  S.elapsed = elapsed(); S.t0 = 0; S.done = true;
+  const all = store.get('wc-best') || {}, key = `${S.n}-${S.diff}`;
+  const rec = !all[key] || S.elapsed < all[key];
+  if (rec) { all[key] = S.elapsed; store.set('wc-best', all); }
+  $('winTxt').textContent = `${S.n}×${S.n} ${DIFFS[S.diff - 1].toLowerCase()} in ${fmt(S.elapsed)}${rec ? ', a new best.' : '.'}`;
+}
+function cycle(i) {
+  snapshotHist(); touched();
+  setMark(i, (S.marks[i] + 1) % 3);
+  afterMove(i);
+}
+function put(i, v) {
+  if (S.done) return;
+  snapshotHist(); touched();
+  setMark(i, S.marks[i] === v ? 0 : v);
+  afterMove(i);
+}
+
+const board = $('board');
+const cellAt = e => { const el = document.elementFromPoint(e.clientX, e.clientY); return el && el.closest('#board .real'); };
+board.addEventListener('pointerdown', e => {
+  const el = e.target.closest('.real');
+  if (!el || S.done || e.button > 0) return;
+  e.preventDefault();
+  const i = +el.dataset.i;
+  focusCell(i, false);
+  drag = { start: i, last: i, moved: false, mode: S.marks[i] === 1 ? 0 : 1 };
+});
+addEventListener('pointermove', e => {
+  if (!drag) return;
+  const el = cellAt(e);
+  if (!el) return;
+  const i = +el.dataset.i;
+  if (i === drag.last) return;
+  drag.last = i;
+  if (!drag.moved) {
+    drag.moved = true; snapshotHist(); touched();
+    if (S.marks[drag.start] !== 2) setMark(drag.start, drag.mode);
+  }
+  if (S.marks[i] !== 2) setMark(i, drag.mode);
+  render();
+});
+addEventListener('pointerup', () => {
+  if (!drag) return;
+  const d = drag; drag = null;
+  if (d.moved) afterMove(); else cycle(d.start);
+});
+addEventListener('pointercancel', () => { if (drag && drag.moved) afterMove(); drag = null; });
+
+function focusCell(i, move = true) {
+  const old = board.querySelector('.real[tabindex="0"]');
+  if (old) old.tabIndex = -1;
+  focusI = i;
+  const el = board.querySelector(`.real[data-i="${i}"]`);
+  el.tabIndex = 0;
+  if (move) el.focus();
+}
+board.addEventListener('keydown', e => {
+  const el = e.target.closest('.real');
+  if (!el) return;
+  const n = S.n, i = +el.dataset.i, r = (i / n) | 0, c = i % n;
+  const mv = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] }[e.key];
+  if (mv) { e.preventDefault(); focusCell(((r + mv[0] + n) % n) * n + ((c + mv[1] + n) % n)); return; }
+  if (S.done) return;
+  if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); cycle(i); }
+  else if (/^[qQ]$/.test(e.key)) put(i, 2);
+  else if (/^[xX]$/.test(e.key)) put(i, 1);
+  else if (e.key === 'Backspace' || e.key === 'Delete') { if (S.marks[i]) { snapshotHist(); touched(); setMark(i, 0); afterMove(); } }
+});
+addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !/INPUT/.test(document.activeElement.tagName)) { e.preventDefault(); undo(); }
+});
+
+function undo() {
+  if (!S.hist.length) return;
+  S.marks = S.hist.pop();
+  hint = null;
+  if (S.done) { S.done = false; S.t0 = Date.now(); }
+  render(); save();
+}
+$('undo').onclick = undo;
+$('clear').onclick = () => {
+  if (!S.marks.some(m => m)) return;
+  snapshotHist(); hint = null;
+  S.marks = S.marks.map(() => 0);
+  if (S.done) { S.done = false; S.t0 = Date.now(); }
+  render(); save();
+};
+
+// ---------- hints ----------
+const gName = g => {
+  const t = P.groups[g];
+  return t.t === 'row' ? `row ${t.i + 1}` : t.t === 'col' ? `column ${t.i + 1}` : `the ${NAMES[t.i]} region`;
+};
+const list = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
+const cap = s => s[0].toUpperCase() + s.slice(1);
+const cellName = i => `row ${((i / S.n) | 0) + 1}, column ${i % S.n + 1}`;
+const crossesEdge = (a, b) => {
+  const n = S.n, ra = (a / n) | 0, ca = a % n, rb = (b / n) | 0, cb = b % n;
+  return C.ring(a, n).includes(b) && (Math.abs(ra - rb) > 1 || Math.abs(ca - cb) > 1);
+};
+
+function explain(d) {
+  if (d.kind === 'single') return `${cap(gName(d.groups[0]))} has only one cell left that a crown could use.`;
+  if (d.kind === 'sees') {
+    const g = d.groups[0], k = d.x.length;
+    const wrap = d.x.some(x => d.why.some(w => crossesEdge(w, x)));
+    return `Every open cell in ${gName(g)} would block the cell${k > 1 ? 's' : ''} marked in coral, so whichever one gets the crown, ${k > 1 ? 'those cells are' : 'that cell is'} out.${wrap ? ' Remember that touching wraps across the edges.' : ''}`;
+  }
+  if (d.kind === 'squeeze') {
+    const a = d.groups.map(gName), b = d.into.map(gName), k = a.length;
+    return `${cap(list(a))} fit entirely inside ${list(b)}. Those ${k} lines must give all ${k} of their crowns to them, so the rest of ${list(b)} is out.`
+      .replace(/Those (\d) lines/, P.groups[d.into[0]].t === 'reg' ? 'Those $1 regions' : 'Those $1 lines');
+  }
+  if (d.kind === 'whatif') {
+    const where = cellName(d.x[0]);
+    if (d.groups.length) return `Imagine a crown at ${where}. Following the basic rules from there leaves ${gName(d.groups[0])} with nowhere for its crown. So that cell is out.`;
+    return `Imagine a crown at ${where}. Following the basic rules from there forces two crowns to touch. So that cell is out.`;
+  }
+  return '';
+}
+
+$('hintBtn').onclick = () => {
+  if (S.done) return;
+  const n = S.n;
+  const wrongQ = [], wrongX = [];
+  S.marks.forEach((m, i) => {
+    const sol = S.sol[(i / n) | 0] === i % n;
+    if (m === 2 && !sol) wrongQ.push(i);
+    if (m === 1 && sol) wrongX.push(i);
+  });
+  if (wrongQ.length || wrongX.length) {
+    const cell = wrongQ[0] ?? wrongX[0];
+    hint = { why: [cell], x: [], q: [], text: wrongQ.length
+      ? `The crown at ${cellName(cell)} doesn't belong there. Undo back to before it or remove it.`
+      : `The cross at ${cellName(cell)} covers a cell that needs a crown.` };
+    render(); return;
+  }
+  const s = Uint8Array.from(S.marks);
+  S.marks.forEach((m, i) => { if (m === 2) for (const j of P.att[i]) if (!s[j]) s[j] = 1; });
+  const d = C.nextStep(P, s, 3);
+  if (!d || d.contra) { hint = { why: [], x: [], q: [], text: 'No further step found from here.' }; render(); return; }
+  hint = { ...d, text: explain(d) };
+  render();
+};
+$('applyHint').onclick = () => {
+  if (!hint) return;
+  const h = hint;
+  snapshotHist(); touched();
+  for (const i of h.x) if (!S.marks[i]) setMark(i, 1);
+  for (const i of h.q) setMark(i, 2);
+  afterMove(h.q[0]);
+};
+
+// ---------- controls ----------
+$('sizes').onclick = e => { const b = e.target.closest('button'); if (b) { prefs.n = +b.dataset.n; renderControls(); newGame(prefs.n, prefs.diff); } };
+$('diffs').onclick = e => { const b = e.target.closest('button'); if (b) { prefs.diff = +b.dataset.d; renderControls(); newGame(prefs.n, prefs.diff); } };
+$('new').onclick = () => newGame(prefs.n, prefs.diff);
+$('again').onclick = () => newGame(prefs.n, prefs.diff);
+$('auto').onchange = e => { prefs.auto = e.target.checked; render(); save(); };
+$('halo').onchange = e => { prefs.halo = e.target.checked; build(); render(); save(); };
+const playCode = () => {
+  const m = $('code').value.trim().match(/^(\d+)\s*([emh])\s*-?\s*(\d+)$/i);
+  if (!m || +m[1] < 6 || +m[1] > 10) { $('busy').textContent = 'Codes look like 8M-48213: size, E, M or H, then a number.'; return; }
+  prefs.n = +m[1]; prefs.diff = 'EMH'.indexOf(m[2].toUpperCase()) + 1;
+  renderControls();
+  newGame(prefs.n, prefs.diff, +m[3]);
+};
+$('play').onclick = playCode;
+$('code').onkeydown = e => { if (e.key === 'Enter') playCode(); };
+document.addEventListener('visibilitychange', () => {
+  if (!S || S.done || !S.t0) return;
+  if (document.hidden) { S.elapsed = elapsed(); S.t0 = 0; save(); } else S.t0 = Date.now();
+});
+
+// ---------- boot ----------
+const valid = g => g && g.reg && g.sol && g.marks && g.marks.length === g.n * g.n && g.reg.length === g.n * g.n;
+function start(data) {
+  const g = valid(data && data.S) ? data.S : valid(store.get('wc-game')) ? store.get('wc-game') : null;
+  if (g) {
+    S = g;
+    if (S.t0) S.t0 = Date.now();
+    setup();
+  } else newGame(prefs.n, prefs.diff, 48213);
+}
+window.claude?.hot?.snapshot?.(() => S ? { S: { ...S, elapsed: elapsed(), t0: S.t0 ? 1 : 0 } } : {});
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+}
+</script>
+</body>
+</html>
