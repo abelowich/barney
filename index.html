@@ -178,7 +178,10 @@ button.c{padding:0;min-height:0;border-radius:9px;font-weight:400}
 .row{display:flex;gap:8px;flex-wrap:wrap}.row>input{flex:1 1 160px}
 .botseg{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
 .botseg button{padding:6px 0;font-size:18px}
-.botseg button[aria-checked=true]{background:var(--gold);color:#2a0710;box-shadow:none}
+.botseg button[aria-checked=true],.lvseg button[aria-checked=true]{background:var(--gold);color:#2a0710;box-shadow:none}
+.lvseg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.lvseg button{padding:6px 0;font-size:16px}
+.lvdesc{min-height:2.6em}
 .names{display:flex;flex-direction:column;gap:8px}
 .names .row input{flex:1}
 .names .row button{flex:none}
@@ -251,8 +254,9 @@ function kind(cards){
 
 /* ---------- engine: pure functions on a plain state object ---------- */
 const clone=o=>JSON.parse(JSON.stringify(o));
-function newGame(players){
+function newGame(players,level){
   const s={v:1,status:'playing',order:players.map(p=>p.id),names:{},totals:{},round:0,starter:-1,log:[],history:[]};
+  if(level)s.level=level;
   s.bots={};players.forEach(p=>{s.names[p.id]=p.name;s.totals[p.id]=0;if(p.bot)s.bots[p.id]=true});
   return deal(s);
 }
@@ -318,12 +322,71 @@ const nextHalf=t=>HALVES.find(h=>h>t);
 /* ---------- computer players ---------- */
 const isBot=(s,id)=>!!(s&&s.bots&&s.bots[id]);
 const BOT_NAMES=['Rosie','Dex','Mabel','Otis','Pearl','Gus','Ivy'];
+const LEVELS={easy:{name:'Easy',desc:'Slips up now and then, and calls Barney too soon.'},medium:{name:'Medium',desc:'Plays it safe and calls Barney only when it’s sure.'},hard:{name:'Hard',desc:'Plans ahead, plays for halvings and calls Barney on the odds.'}};
 function combos(h){const out=[];for(let m=1;m<(1<<h.length);m++){const d=h.filter((_,i)=>m>>i&1);if(kind(d))out.push(d)}return out}
 function botMove(s,id){
+  if(s.level==='easy')return easyMove(s,id);
+  if(s.level==='hard')return hardMove(s,id);
+  return mediumMove(s,id);
+}
+// Easy: on about 3 turns in 10 it slips (throws only its top card or a pair, ignores runs and most thrown cards),
+// and it calls Barney as soon as it guesses it's lowest, with no safety margin.
+function easyMove(s,id){
+  const h=s.hands[id],pts=sum(h);
+  if(pts<=LIMIT){
+    let likely=true;
+    for(const p of s.order){if(p===id)continue;
+      const seen=(s.known&&s.known[p])||[],un=s.hands[p].length-seen.length;
+      if(!(pts<sum(seen)+un||pts<=sum(seen)+un*4.5))likely=false}
+    if(likely)return {t:'barney'};
+  }
+  if(Math.random()>=.3)return mediumMove(s,id,true);
+  const groups={};for(const c of h)(groups[rk(c)]=groups[rk(c)]||[]).push(c);
+  let discard=null;for(const g of Object.values(groups))if(g.length>1&&(!discard||sum(g)>sum(discard)))discard=g;
+  if(!discard)discard=[h.reduce((a,c)=>val(c)>val(a)?c:a)];
+  const low=s.prev.filter(c=>val(c)<=3).sort((a,b)=>val(a)-val(b));
+  return {t:'turn',discard,take:low.length?low[0]:'deck'};
+}
+// Hard: plans its next turn, judges a hand by what it would cost on the scoreboard (so it plays for halvings),
+// counts cards it has seen go by, and calls Barney when the odds say the expected penalty beats playing on.
+// It still sees only what a person at the table could see.
+const ALL_CARDS=[];for(const x of 'SHDC')for(let r=1;r<=13;r++)ALL_CARDS.push(r+x);
+function hardMove(s,id){
+  const n=s.order.length,tau=n<=2?6:n<=4?10:0,callRate=.5;
+  const h=s.hands[id],pts=sum(h),T=s.totals[id];
+  const gone=new Set([...h,...s.dead,...s.prev]);
+  for(const p of s.order)if(p!==id)for(const c of ((s.known&&s.known[p])||[]))gone.add(c);
+  const pool=ALL_CARDS.filter(c=>!gone.has(c));
+  const hist=t=>{const a=Array(11).fill(0);for(const c of pool)a[val(c)]+=t?Math.exp(-val(c)/t):1;const z=a.reduce((x,y)=>x+y,0)||1;return a.map(x=>x/z)};
+  const conv=(hh,k)=>{let d=[1];for(let i=0;i<k;i++){const m=Array(d.length+10).fill(0);d.forEach((q,a)=>{if(q)for(let v=1;v<=10;v++)m[a+v]+=q*hh[v]});d=m}return d};
+  const atMost=(d,off,x)=>{let q=0;for(let t=0;t<d.length;t++)if(t+off<=x)q+=d[t];return q};
+  const cost=(t,v)=>v>0&&HALVES.includes(t+v)?(t+v)/2-t:v;
+  const tilt=hist(tau),deckH=hist(0);
+  const R=s.order.filter(p=>p!==id).map(p=>{const kn=(s.known&&s.known[p])||[];return {d:conv(tilt,s.hands[p].length-kn.length),off:sum(kn)}});
+  let beaten=0,noCall=1;for(const r of R){beaten+=atMost(r.d,r.off,pts);noCall*=1-callRate*atMost(r.d,r.off,8)}
+  const pe=s.deck.length<n?1:1-noCall;     // chance the round ends before my next turn
+  const memo=new Map();
+  const nextCost=H=>{const key=H.slice().sort().join();if(memo.has(key))return memo.get(key);
+    let best=Infinity;for(const d of combos(H)){const base=sum(H)-sum(d);let e=0;for(let v=1;v<=10;v++)if(deckH[v])e+=deckH[v]*cost(T,base+v);if(e<best)best=e}
+    memo.set(key,best);return best};
+  const handScore=H=>pe*cost(T,sum(H))+(1-pe)*nextCost(H);
+  const byRank=new Map();for(const c of pool){const r=rk(c);if(!byRank.has(r))byRank.set(r,{c,k:0});byRank.get(r).k++}
+  let best=null;
+  for(const d of combos(h)){
+    const rest=h.filter(c=>!d.includes(c));
+    if(pool.length){let e=0;for(const {c,k} of byRank.values())e+=k*handScore([...rest,c]);e/=pool.length;
+      if(!best||e<best.score)best={score:e,discard:d,take:'deck'}}
+    for(const c of s.prev){const sc=handScore([...rest,c]);if(!best||sc<best.score)best={score:sc,discard:d,take:c}}
+  }
+  if(pts<=LIMIT&&PENALTY*beaten<best.score)return {t:'barney'};
+  return {t:'turn',discard:best.discard,take:best.take};
+}
+// Medium (the original computer): plays it safe.
+function mediumMove(s,id,noCall){
   const h=s.hands[id];const pts=sum(h);
   // Only public information: how many cards each rival holds, and which ones they were seen taking from a discard.
   // Unknown cards are guessed at about 4.5 points, since players hang on to their low cards.
-  if(pts<=LIMIT){
+  if(pts<=LIMIT&&!noCall){
     let sure=true,likely=true;
     for(const p of s.order){
       if(p===id)continue;
@@ -379,6 +442,7 @@ function renderHome(){
   mode=null;S=null;hdr.innerHTML='';ovl.innerHTML='';rulesSheet(false);banner.hidden=true;
   const saved=store.get('barney-local');
   let nb=Math.min(7,Math.max(1,+store.get('barney-bots')||3));   // how many computer players
+  let lv=LEVELS[store.get('barney-level')]?store.get('barney-level'):'medium';
   const hosted=store.get('barney-host');
   const joined=store.get('barney-room');
   const hashCode=(location.hash.slice(1).toUpperCase().match(/^[A-Z]{4}$/)||[''])[0];
@@ -407,6 +471,9 @@ function renderHome(){
       <p class="muted" style="margin:0">Practice on your own against computer players. Nothing to set up.</p>
       <span id="botlbl" style="font-weight:600">How many computer players?</span>
       <div class="botseg" role="radiogroup" aria-labelledby="botlbl">${[1,2,3,4,5,6,7].map(k=>`<button class="ghost" role="radio" data-n="${k}" aria-checked="${k===nb}">${k}</button>`).join('')}</div>
+      <span id="lvlbl" style="font-weight:600">How hard?</span>
+      <div class="lvseg" role="radiogroup" aria-labelledby="lvlbl">${Object.keys(LEVELS).map(k=>`<button class="ghost" role="radio" data-l="${k}" aria-checked="${k===lv}">${LEVELS[k].name}</button>`).join('')}</div>
+      <p class="muted lvdesc" id="lvdesc" style="margin:0">${LEVELS[lv].desc}</p>
       <button id="vsbots">Play vs ${nb} computer${nb>1?'s':''}</button>
       ${saved?`<button id="resume" class="ghost">Resume saved game (round ${saved.round})</button>`:''}
     </div>
@@ -416,7 +483,11 @@ function renderHome(){
   const pickBots=k=>{nb=k;store.set('barney-bots',k);seg.querySelectorAll('[data-n]').forEach(b=>b.setAttribute('aria-checked',+b.dataset.n===k));go.textContent=`Play vs ${k} computer${k>1?'s':''}`};
   seg.onclick=e=>{const b=e.target.closest('[data-n]');if(b)pickBots(+b.dataset.n)};
   seg.onkeydown=e=>{const d=e.key==='ArrowRight'||e.key==='ArrowDown'?1:e.key==='ArrowLeft'||e.key==='ArrowUp'?-1:0;if(!d)return;e.preventDefault();const k=Math.min(7,Math.max(1,nb+d));pickBots(k);seg.querySelector(`[data-n="${k}"]`).focus()};
-  go.onclick=()=>startLocal(newGame([{id:'p0',name:'You'},...BOT_NAMES.slice(0,nb).map((n,i)=>({id:'p'+(i+1),name:n,bot:true}))]));
+  const lseg=app.querySelector('.lvseg'),keys=Object.keys(LEVELS);
+  const pickLv=k=>{lv=k;store.set('barney-level',k);lseg.querySelectorAll('[data-l]').forEach(b=>b.setAttribute('aria-checked',b.dataset.l===k));document.getElementById('lvdesc').textContent=LEVELS[k].desc};
+  lseg.onclick=e=>{const b=e.target.closest('[data-l]');if(b)pickLv(b.dataset.l)};
+  lseg.onkeydown=e=>{const d=e.key==='ArrowRight'||e.key==='ArrowDown'?1:e.key==='ArrowLeft'||e.key==='ArrowUp'?-1:0;if(!d)return;e.preventDefault();const k=keys[Math.min(keys.length-1,Math.max(0,keys.indexOf(lv)+d))];pickLv(k);lseg.querySelector(`[data-l="${k}"]`).focus()};
+  go.onclick=()=>startLocal(newGame([{id:'p0',name:'You'},...BOT_NAMES.slice(0,nb).map((n,i)=>({id:'p'+(i+1),name:n,bot:true}))],lv));
   const rs=document.getElementById('resume');if(rs)rs.onclick=()=>startLocal(saved);
   document.getElementById('create').onclick=()=>hostRoom(newCode());
   document.getElementById('join').onclick=()=>joinRoom(document.getElementById('joincode').value.trim().toUpperCase());
