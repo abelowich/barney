@@ -109,6 +109,15 @@ button.c{padding:0;min-height:0;border-radius:9px;font-weight:400}
 .tlist{padding-left:20px}.tlist li{margin:6px 0}
 @media(prefers-reduced-motion:reduce){.c.tgt{animation:none}}
 @media(max-width:760px){.coach{font-size:14px;line-height:1.35;padding:8px 10px;margin-bottom:6px}.coach .cbar{margin-top:6px}.gmain:has(.coach) .center{--cw:clamp(36px,min(12vw,7vh),56px)}.gmain:has(.coach) .hand{--w:clamp(48px,min(15vw,10vh),100px)}}
+.tintro{width:min(560px,100%)}
+.tintro h2{font-size:clamp(26px,6vw,36px)!important}
+.ttop{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}.ttop button{min-height:36px;padding:4px 12px;font-size:14px}
+.tstep{font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+.exg{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin:8px 0}
+.tintro p{margin:8px 0}
+.ex{display:flex;flex-direction:column;gap:6px;background:#00000026;border-radius:12px;padding:8px 10px;font-size:14px;line-height:1.3}
+.ex .cs{display:flex;gap:3px;--w:32px}
+.ex .cs .c .k{font-size:11px;left:3px;top:2px}.ex .cs .c .k.b{display:none}.ex .cs .c .m{font-size:17px;padding-top:6px}
 /* the card you just picked up */
 .nwrap{position:relative;display:inline-flex}
 .c.new{box-shadow:0 0 0 3px var(--gold),0 0 18px 5px #f5b82e99;transform:translateY(-8px)}
@@ -521,13 +530,41 @@ function startTutorial(){
   mode='local';S=s;ui={sel:[],pending:null,revealed:false,busy:false};scrollTo(0,0);render();
 }
 const tutSet=n=>typeof commit==='function'?commit(n):setState(n);
+// The rules in three short screens, shown before the practice round.
+function tutIntro(i){
+  mode=null;S=null;
+  const ex=(cs,t)=>`<div class="ex"><div class="cs">${cs.map(c=>cardHTML(c)).join('')}</div><span>${t}</span></div>`;
+  const P=[
+   {h:'The goal: the lowest hand',b:`<p>Everyone starts with 5 cards. Your hand is worth the total of its cards, and you want it <b>as low as possible</b>.</p>
+     <div class="exg">${ex(['1S'],'Ace = 1')}${ex(['7H'],'2 to 10 = their number')}${ex(['11D','12C','13H'],'J, Q and K = 10')}</div>
+     <p>When a round ends, what’s left in your hand is added to your score. The game ends when someone reaches <b>${END}</b>, and the lowest total wins.</p>`},
+   {h:'Your turn: throw, then pick up',b:`<p><b>1 · Throw</b> one of these:</p>
+     <div class="exg">${ex(['9D'],'One card')}${ex(['5C','5H'],'A pair, or 3 or 4 of a kind')}${ex(['4C','5H','6D'],'A run of 3+, any suits')}${ex(['2S','7S','9S','11S'],'4 or 5 of one suit')}</div>
+     <p><b>2 · Pick up one card:</b> the top of the deck, or any one card the player before you just threw.</p>
+     <p class="muted">Throw several and take one back, and your hand shrinks.</p>`},
+   {h:'Ending a round: call Barney',b:`<p>If your hand is <b>${LIMIT} or less</b> at the start of your turn, you can call <b>Barney</b> instead of playing. The round ends and everyone shows their hand.</p>
+     <ul class="tlist"><li><b>You’re lowest:</b> you score 0, and everyone else adds their hand.</li><li><b>Someone ties or beats you:</b> you take ${PENALTY} points for each of them, and they score 0.</li><li><b>Nobody calls</b> before the deck runs out: everyone adds their hand.</li></ul>
+     <p class="muted">Now try it in a practice round. A coach will walk you through every move.</p>`}];
+  const p=P[i];
+  hdr.innerHTML='';
+  ovl.innerHTML=`<div class="ov" role="dialog" aria-modal="true" aria-labelledby="tih"><div class="modal tintro">
+    <div class="ttop"><span class="tstep">How to play · ${i+1} of ${P.length}</span>${i<P.length-1?'<button class="ghost" id="tiskip">Skip to practice</button>':'<button class="ghost" id="tihome">Home</button>'}</div>
+    <h2 id="tih">${p.h}</h2>${p.b}
+    <div class="bar">${i?'<button class="ghost" id="tiback">Back</button>':''}<button id="tinext">${i<P.length-1?'Next':'Start practice round'}</button></div>
+  </div></div>`;
+  document.getElementById('tinext').onclick=()=>i<P.length-1?tutIntro(i+1):startTutorial();
+  const bk=document.getElementById('tiback');if(bk)bk.onclick=()=>tutIntro(i-1);
+  const sk=document.getElementById('tiskip');if(sk)sk.onclick=startTutorial;
+  const th=document.getElementById('tihome');if(th)th.onclick=renderHome;
+  document.getElementById('tinext').focus();
+}
 function tutStep(){
   // which step we are on, worked out from the turn count and whether you have thrown yet this turn
   if(!S||!S.tut)return null;
   if(S.status!=='playing')return {k:'done'};
   if(S.order[S.turn]==='rosie')return {k:'rosie',text:'<b>Rosie’s turn.</b> Watch what she throws: next turn you can pick up one of those cards.'};
   const t=S.tick||0,p=!!ui.pending;
-  if(t===0&&S.tut.info)return {k:'info',text:'<b>Welcome to Barney!</b> Lowest hand wins. A is 1, number cards are their number, and J, Q, K are 10, so your hand is worth 34. Each turn you throw cards away, then pick one up.',btn:'Let’s go'};
+  if(t===0&&S.tut.info)return {k:'info',text:'<b>Here’s your hand:</b> 2 + 3 + 9 + 10 + 10 = 34. Rosie is your opponent. Let’s bring your hand down.',btn:'Let’s go'};
   if(t===0&&!p)return {k:'throw',cards:['13S','13H'],text:'<b>Throw a pair.</b> You can throw one card or a set that goes together. Tap both Kings, then Throw.'};
   if(t===0)return {k:'take',take:['1H'],text:'<b>Now pick one up:</b> the deck (a surprise) or a card from the last throw. The A♥ is worth just 1, so tap it.'};
   if(t===2&&!p)return {k:'throw',cards:['1H','2C','3C'],text:'<b>Throw a run.</b> Three or more cards in a row is a run, in any suits. A♥ 2♣ 3♣ is a run: tap all three, then Throw.'};
@@ -648,7 +685,7 @@ function renderHome(){
     if(tc&&tc.checked)g.teach={gid:Date.now().toString(36)+Math.random().toString(36).slice(2,6),n:0,moves:[]};
     startLocal(g)};
   const rs=document.getElementById('resume');if(rs)rs.onclick=()=>startLocal(saved);
-  document.getElementById('learn').onclick=startTutorial;
+  document.getElementById('learn').onclick=()=>tutIntro(0);
   if(online){
     document.getElementById('create').onclick=createRoom;
     document.getElementById('join').onclick=()=>joinRoom(document.getElementById('joincode').value.trim().toUpperCase());
