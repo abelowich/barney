@@ -333,7 +333,7 @@ function playTurn(s0,id,discard,take){
   s.dead.push(...s.prev);s.prev=discard;s.prevBy=id;
   s.noDraw=take==='deck'?0:(s.noDraw||0)+1;
   s.turn=(s.turn+1)%s.order.length;
-  s.log=[s.names[id]+' threw '+discard.map(label).join(' ')+' and took '+(take==='deck'?'from the deck':label(got)+' from '+from)+'.',...s.log].slice(0,8);
+  s.log=[s.names[id]+' discarded '+discard.map(label).join(' ')+' and took '+(take==='deck'?'from the deck':label(got)+' from '+from)+'.',...s.log].slice(0,8);
   if(!s.deck.length)return endRound(s,null);
   if(s.noDraw>=STALL_LAPS*s.order.length)return endRound(s,null,true);
   return s;
@@ -531,10 +531,10 @@ function tutIntro(i){
    {h:'The goal: the lowest hand',b:`<p>Everyone starts with 5 cards. Your hand is worth the total of its cards, and you want it <b>as low as possible</b>.</p>
      <div class="exg">${ex(['1S'],'Ace = 1')}${ex(['7H'],'2 to 10 = their number')}${ex(['11D','12C','13H'],'J, Q and K = 10')}</div>
      <p>When a round ends, what’s left in your hand is added to your score. The game ends when someone reaches <b>${END}</b>, and the lowest total wins.</p>`},
-   {h:'Your turn: throw, then pick up',b:`<p><b>1 · Throw</b> one of these:</p>
+   {h:'Your turn: discard, then pick up',b:`<p><b>1 · Discard</b> one of these:</p>
      <div class="exg">${ex(['9D'],'One card')}${ex(['5C','5H'],'A pair, or 3 or 4 of a kind')}${ex(['4C','5H','6D'],'A run of 3+, any suits')}${ex(['2S','7S','9S','11S'],'4 or 5 of one suit')}</div>
-     <p><b>2 · Pick up one card:</b> the top of the deck, or any one card the player before you just threw.</p>
-     <p class="muted">Throw several and take one back, and your hand shrinks.</p>`},
+     <p><b>2 · Pick up one card:</b> the top of the deck, or any one card the player before you just discarded.</p>
+     <p class="muted">Discard multiple and take one back, and your hand shrinks.</p>`},
    {h:'Ending a round: call Barney',b:`<p>If your hand is <b>${LIMIT} or less</b> at the start of your turn, you can call <b>Barney</b> instead of playing. The round ends and everyone shows their hand.</p>
      <ul class="tlist"><li><b>You’re lowest:</b> you score 0, and everyone else adds their hand.</li><li><b>Someone ties or beats you:</b> you take ${PENALTY} points for each of them, and they score 0.</li><li><b>Nobody calls</b> before the deck runs out: everyone adds their hand.</li></ul>
      <p class="muted">Now try it in a practice round. A coach will walk you through every move.</p>`}];
@@ -555,15 +555,15 @@ function tutStep(){
   // which step we are on, worked out from the turn count and whether you have thrown yet this turn
   if(!S||!S.tut)return null;
   if(S.status!=='playing')return {k:'done'};
-  if(S.order[S.turn]==='rosie')return {k:'rosie',text:'<b>Rosie’s turn.</b> Watch what she throws: next turn you can pick up one of those cards.'};
+  if(S.order[S.turn]==='rosie')return {k:'rosie',text:'<b>Rosie’s turn.</b> Watch what she discards: next turn you can pick up one of those cards.'};
   const t=S.tick||0,p=!!ui.pending;
   if(t===0&&S.tut.info)return {k:'info',text:'<b>Here’s your hand:</b> 2 + 3 + 9 + 10 + 10 = 34. Rosie is your opponent. Let’s bring your hand down.',btn:'Let’s go'};
-  if(t===0&&!p)return {k:'throw',cards:['13S','13H'],text:'<b>Throw a pair.</b> You can throw one card or a set that goes together. Tap both Kings, then Throw.'};
-  if(t===0)return {k:'take',take:['1H'],text:'<b>Now pick one up:</b> the deck (a surprise) or a card from the last throw. The A♥ is worth just 1, so tap it.'};
-  if(t===2&&!p)return {k:'throw',cards:['1H','2C','3C'],text:'<b>Throw a run.</b> Three or more cards in a row is a run, in any suits. A♥ 2♣ 3♣ is a run: tap all three, then Throw.'};
-  if(t===2)return {k:'take',take:['deck'],text:'Rosie threw a Q♦, worth 10. That would push you up, so <b>draw from the deck</b> instead.'};
-  if(t===4&&!p)return {k:'throw',cards:['9D'],text:'You’re at 13. <b>Throw your highest card</b>, the 9♦.'};
-  if(t===4)return {k:'take',take:['6H','6C'],text:'Rosie threw a pair of 6s. You can take <b>any one card</b> from the last throw. Take a 6.'};
+  if(t===0&&!p)return {k:'throw',cards:['13S','13H'],text:'<b>Discard a pair.</b> You can discard one card or a set that goes together. Tap both Kings, then Discard.'};
+  if(t===0)return {k:'take',take:['1H'],text:'<b>Now pick one up:</b> the deck (a surprise) or a card from the last discard. The A♥ is worth just 1, so tap it.'};
+  if(t===2&&!p)return {k:'throw',cards:['1H','2C','3C'],text:'<b>Discard a run.</b> Three or more cards in a row is a run, in any suits. A♥ 2♣ 3♣ is a run: tap all three, then Discard.'};
+  if(t===2)return {k:'take',take:['deck'],text:'Rosie discarded a Q♦, worth 10. That would push you up, so <b>draw from the deck</b> instead.'};
+  if(t===4&&!p)return {k:'throw',cards:['9D'],text:'You’re at 13. <b>Discard your highest card</b>, the 9♦.'};
+  if(t===4)return {k:'take',take:['6H','6C'],text:'Rosie discarded a pair of 6s. You can take <b>any one card</b> from the last discard. Take a 6.'};
   if(t===6)return {k:'barney',text:`You’re at 10. At ${LIMIT} or fewer you can <b>call Barney</b> instead of playing, and the round ends. Lowest scores 0, but if anyone ties or beats you, you take ${PENALTY} for each. Rosie holds 4 cards, so you’re probably lowest. <b>Slide to call Barney.</b>`};
   return null;
 }
@@ -609,7 +609,7 @@ function tutFinish(){
     <ul class="tlist">
       <li><b>Rounds add up.</b> When anyone reaches ${END}, the game ends and the lowest total wins.</li>
       <li><b>Land exactly on 50, 100, 150 or 200</b> and your total is cut in half. A gold coin shows the hand that would do it.</li>
-      <li><b>Other throws:</b> three or four of a kind, and 4 or 5 cards of one suit.</li>
+      <li><b>Other discards:</b> three or four of a kind, and 4 or 5 cards of one suit.</li>
       <li><b>If the deck runs out</b>, the round ends and everyone adds their hand.</li>
       <li><b>Calling too soon hurts.</b> If someone ties or beats you, it costs ${PENALTY} for each of them.</li>
     </ul>
@@ -636,7 +636,7 @@ function renderHome(){
   <section class="hero">
     <div>
       <h2>Lowest hand wins.</h2>
-      <p>Throw cards each turn, pick one up, and shave your hand down. Hit ${LIMIT} points or fewer and you can call <b>Barney</b>, but only if you're sure nobody's lower.</p>
+      <p>Discard cards each turn, pick one up, and shave your hand down. Hit ${LIMIT} points or fewer and you can call <b>Barney</b>, but only if you're sure nobody's lower.</p>
       <div class="learn"><button id="learn">New to Barney? Learn to play</button><span class="muted">A 2-minute practice round with a coach</span></div>
     </div>
     <div class="spread" aria-hidden="true">${fan.map((c,i)=>cardHTML(c,'',`style="transform:translateX(-50%) rotate(${(i-2)*12}deg)"`)).join('')}</div>
@@ -734,8 +734,8 @@ function rulesSheet(open){
   if(!open){back?.remove();sh?.remove();document.getElementById('rulesbtn')?.setAttribute('aria-expanded','false');return}
   const T={turn:'Your turn',score:'Scoring',cards:'Cards'};
   const P={
-   turn:`<h4>1 · Throw</h4><ul><li>One card</li><li>A pair, or three or four of a kind</li><li>A run of 3 or more in a row, any suits (4♣ 5♥ 6♦)</li><li>4 or 5 cards of one suit</li></ul>
-    <h4>2 · Take one</h4><ul><li>The top of the deck, or</li><li>Any card from the last player’s throw</li></ul>
+   turn:`<h4>1 · Discard</h4><ul><li>One card</li><li>A pair, or three or four of a kind</li><li>A run of 3 or more in a row, any suits (4♣ 5♥ 6♦)</li><li>4 or 5 cards of one suit</li></ul>
+    <h4>2 · Take one</h4><ul><li>The top of the deck, or</li><li>Any card from the last player’s discard</li></ul>
     <h4>Or call Barney</h4><ul><li>If your hand is ${LIMIT} or less at the start of your turn, slide to call Barney instead. The round ends right away.</li></ul>`,
    score:`<h4>When Barney is called</h4><ul><li><b>Caller is lowest:</b> the caller scores 0. Everyone else adds their hand.</li><li><b>Someone ties or beats the caller:</b> the caller gets +${PENALTY} for each of them, and nothing for their hand. Those players score 0. Everyone else adds their hand.</li></ul>
     <h4>Deck runs out</h4><ul><li>The round ends and everyone adds their hand.</li><li>The same happens if nobody draws from the deck for ${STALL_LAPS} full laps around the table.</li></ul>
@@ -945,7 +945,7 @@ function render(){
   if(S.status!=='playing')status='Round over';
   else if(botTurn)status='<span class="gold">'+esc(S.names[cur])+'</span> is thinking…';
   else if(ui.busy)status='Sending…';
-  else if(myTurn&&!hidden)status=ui.pending?'<span class="gold">Pick up</span> a card from the deck or the discard':'<span class="gold">Your turn.</span> Choose cards to throw';
+  else if(myTurn&&!hidden)status=ui.pending?'<span class="gold">Pick up</span> a card from the deck or the discard':'<span class="gold">Your turn.</span> Choose cards to discard';
   else if(hidden)status='Pass to <span class="gold">'+esc(S.names[cur])+'</span>';
   else status='Waiting for <span class="gold">'+esc(S.names[cur])+'</span>…';
 
@@ -965,13 +965,13 @@ function render(){
   const centerHTML=`<div class="center">
     <div class="pile"><button class="deckbtn" id="deck" ${canPick&&deckLeft?'':'disabled'} aria-label="Draw from the deck">${deckLeft?backHTML():cardHTML(null)}</button><span class="lbl">Deck · ${deckLeft}</span></div>
     <div class="pile"><div class="fan" style="--w:${S.prev.length>3?'calc(var(--cw) * .62)':'var(--cw)'}">${S.prev.map(c=>canPick?`<button class="deckbtn" data-take="${esc(c)}" aria-label="Take ${esc(label(c))}">${cardHTML(c,'pick')}</button>`:cardHTML(c)).join('')||cardHTML(null)}</div><span class="lbl">${prevName}</span></div>
-    ${ui.pending?`<div class="pile"><div class="fan" style="--w:calc(var(--cw) * .62)">${ui.pending.map(c=>cardHTML(c)).join('')}</div><span class="lbl">You’re throwing</span></div>`:''}
+    ${ui.pending?`<div class="pile"><div class="fan" style="--w:calc(var(--cw) * .62)">${ui.pending.map(c=>cardHTML(c)).join('')}</div><span class="lbl">You’re discarding</span></div>`:''}
   </div>`;
   // The card you picked up stays marked until your next turn starts.
   const gotMine=S.got&&S.got[viewer];
   const newCard=seated&&!hidden&&S.status==='playing'&&cur!==viewer&&gotMine&&hand.includes(gotMine.c)?gotMine:null;
   const srcShort=g=>g.d?'from deck':g.by?'from '+(g.by===viewer?'you':S.names[g.by]):'from start';
-  const srcLong=g=>g.d?'<b>the deck</b>':g.by?'<b>'+esc(poss(S.names[g.by]))+'</b> throw':'the <b>starting card</b>';
+  const srcLong=g=>g.d?'<b>the deck</b>':g.by?'<b>'+esc(poss(S.names[g.by]))+'</b> discard':'the <b>starting card</b>';
   const isRed=c=>st(c)==='H'||st(c)==='D';
   const k=kind(ui.sel);
   const pts=seated?sum(hand):0;
@@ -989,7 +989,7 @@ function render(){
     <div class="bar">
       <span class="pts">${mode==='local'&&humans.length>1?esc(poss(S.names[viewer]))+' hand':'Your hand'} <strong>${pts}</strong> <span class="tot">· total ${S.totals[viewer]}</span></span>
       ${halfNote(viewer,pts)}
-      ${myTurn&&!ui.pending?`<button id="throw" ${k?'':'disabled'}>${k?'Throw '+k:'Throw'}</button>
+      ${myTurn&&!ui.pending?`<button id="throw" ${k?'':'disabled'}>${k?'Discard '+k:'Discard'}</button>
       ${pts<=LIMIT?`<div class="slide" id="barney"><span class="lbl">Slide to call Barney</span><button class="knob" aria-label="Slide to call Barney. On a keyboard, press the right arrow 4 times.">B</button></div>`:''}`:''}
       ${myTurn&&ui.pending?`<button class="ghost" id="undo">Take back</button>`:''}
     </div>
