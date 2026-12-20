@@ -742,7 +742,7 @@ function scoreHTML(){
 }
 function halfNote(id,pts){
   // magic number: the hand that would land you exactly on the next halving number; only within 40 of it
-  const t=S.totals[id];const h=nextHalf(t);if(!h||h-t>40)return '';
+  const t=S.totals[id];const h=nextHalf(t);if(!h||h-t>40||h/2>=t)return '';   // hidden when halving would leave you no lower (e.g. at 10, landing on 50 halves you up to 25)
   const need=h-t;
   return `<div class="magic"><span class="coin${pts===need?' hit':''}">${need}</span><span>A hand of <b>${need}</b> halves you to ${h/2}</span></div>`;
 }
