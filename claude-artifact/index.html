@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--felt:light-dark(#6b1a2b,#3e0f19);--felt2:light-dark(#561322,#2c0a12);--rail:light-dark(#3a0c16,#1c060b);--ink:#fff6ee;--mute:#e9c9cf;--gold:#f5b82e;--card:#fffdfa;--red:#c8102e;--black:#141414;--blue:#2a4bd7}
+:root{--ai:#62d2c0;color-scheme:light dark;--felt:light-dark(#6b1a2b,#3e0f19);--felt2:light-dark(#561322,#2c0a12);--rail:light-dark(#3a0c16,#1c060b);--ink:#fff6ee;--mute:#e9c9cf;--gold:#f5b82e;--card:#fffdfa;--red:#c8102e;--black:#141414;--blue:#2a4bd7}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html{background:var(--felt2)}
@@ -51,7 +51,7 @@ button.c{padding:0;min-height:0;border-radius:9px;font-weight:400}
 .gside{display:flex;flex-direction:column;gap:12px;height:calc(100dvh - var(--hh,72px) - 32px);min-height:500px}
 .gside .panel{padding:14px}.gside .panel h3{font-size:18px;margin-bottom:8px}
 .gside .logp{flex:1;min-height:0;overflow:auto}
-.gside .sc{grid-template-columns:62px 1fr 34px;gap:8px}.gside .sc .nm{font-size:14px}.gside p.muted{font-size:13px!important}
+.gside .sc{grid-template-columns:minmax(62px,max-content) 1fr 34px;gap:8px}.gside .sc .nm{max-width:118px}.gside .sc .nm{font-size:14px}.gside p.muted{font-size:13px!important}
 .strip{display:flex;gap:8px;flex:none}
 .seat{flex:1 1 0;min-width:0;background:var(--rail);border-radius:14px;padding:8px 10px;display:flex;gap:10px;align-items:center;border:2px solid transparent;overflow:hidden}
 .seat.now{border-color:var(--gold);box-shadow:0 0 16px 2px #f5b82e55}
@@ -263,6 +263,37 @@ details.rules summary{cursor:pointer;font-weight:800;font-size:18px;min-height:4
 .cover{text-align:center}
 .cover h2{font-size:44px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* AI Assist */
+.aibar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#62d2c01f;border:2px solid var(--ai);border-radius:14px;padding:6px 10px;margin-bottom:4px}
+.aipill,.aib{display:inline-flex;align-items:center;background:var(--ai);color:#06302a;font:800 11px/1.3 Outfit,system-ui,sans-serif;border-radius:999px;padding:2px 8px;letter-spacing:.04em;white-space:nowrap;vertical-align:middle}
+.aib{font-size:10px;padding:1px 6px;margin-left:5px}
+.aibar .aitx{flex:1 1 200px;font-size:16px;min-width:0}
+.aibar button{min-height:38px;padding:4px 14px;font-size:15px}
+#aipick{background:var(--ai);color:#06302a;box-shadow:none}
+#aiwhy{border-color:var(--ai);color:#bff3ea}
+.aisug,.aisw{position:relative;outline:3px dashed var(--ai);outline-offset:3px;border-radius:9px}
+.aisw{display:inline-flex}
+.aisug::after,.aisw::after{content:attr(data-ait);position:absolute;left:50%;top:-12px;transform:translateX(-50%);background:var(--ai);color:#06302a;font:800 10px/1.3 Outfit,system-ui,sans-serif;border-radius:999px;padding:1px 7px;white-space:nowrap;pointer-events:none;z-index:2}
+.slide.aisug{outline-offset:2px;border-radius:30px}
+.slide.aisug::after{top:-11px}
+.whyp{background:#0e3a35;border:2px solid var(--ai);color:#e6fbf7}
+.whyp h3{color:#8ee6d8}
+.whyp .ws{margin:-4px 0 8px;font-size:14px;color:#a9dcd3}
+.whyp ul{margin:0;padding-left:18px;font-size:14px;line-height:1.4}.whyp li{margin:0 0 7px}
+.whyp .wn{border-top:1px solid #62d2c055;padding-top:8px;margin-top:4px;font-size:13px;color:#a9dcd3}
+.whyp .wf{font-size:12px;color:#8fc9bf;margin:8px 0 0}
+.whyp.idle p{margin:0;font-size:14px;color:#a9dcd3}
+.aisheet-bg{position:fixed;inset:0;background:#0009;z-index:40}
+.aisheet{position:fixed;left:0;right:0;bottom:0;z-index:41;max-height:80dvh;overflow:auto;border-radius:22px 22px 0 0;border-width:3px 0 0;padding:12px 18px 18px;margin:0}
+.aisheet .top{display:flex;align-items:center;gap:8px;margin-bottom:6px}.aisheet .top h3{margin:0;flex:1;font-size:19px}
+.aisw2{display:flex;gap:12px;align-items:flex-start;background:#0e3a35;border:2px solid var(--ai);border-radius:14px;padding:10px 12px;cursor:pointer}
+.aisw2 input{width:22px;height:22px;accent-color:var(--ai);margin-top:2px;flex:none}
+.aisw2 b{color:#bff3ea}.aisw2 .muted{color:#a9dcd3!important}
+.aitag{border:2px solid var(--ai);color:#bff3ea}
+.aistat{color:#a9dcd3;font-weight:600;font-size:.85em}
+@media(min-width:761px){#aiwhy{display:none}}
+@media(max-width:760px){.aibar{padding:5px 8px;gap:6px;margin-bottom:2px;flex-wrap:nowrap}.aibar .aitx{font-size:13px;line-height:1.25;flex:1 1 0}.aibar button{min-height:34px;padding:2px 10px;font-size:14px}.aipill{display:none}.gside .whyp{display:none}.aib .lg2{display:none}.gmain:has(.aibar) .hand{--w:clamp(46px,min(15vw,10.5vh),100px)}}
 </style>
 </head>
 <body>
@@ -313,7 +344,7 @@ function newGame(players,level){
   const s={v:1,status:'playing',order:players.map(p=>p.id),names:{},totals:{},round:0,starter:-1,log:[],history:[]};
   if(level)s.level=level;
   s.lv=2;   // level names as of Dec 20: an older saved game's 'hard' is today's Expert
-  s.bots={};players.forEach(p=>{s.names[p.id]=p.name;s.totals[p.id]=0;if(p.bot)s.bots[p.id]=true});
+  s.bots={};players.forEach(p=>{s.names[p.id]=p.name;s.totals[p.id]=0;if(p.bot)s.bots[p.id]=true;if(p.ai)(s.assist=s.assist||{})[p.id]=true});
   return deal(s);
 }
 function deal(s0){
@@ -325,7 +356,8 @@ function deal(s0){
   s.noDraw=0;                                        // turns in a row with nobody drawing from the deck
   s.prev=[deck.pop()];s.prevBy=null;s.dead=[];s.deck=deck;s.status='playing';s.result=null;
   s.tick=0;s.when={[s.prev[0]]:0};   // turn count and when each card was last seen, for computers with fading memory
-  s.log=['Round '+s.round+' dealt. '+s.names[s.order[s.turn]]+' goes first.'];
+  s.log=['Round '+s.round+' dealt. '+s.names[s.order[s.turn]]+(s.names[s.order[s.turn]]==='You'?' go first.':' goes first.')];
+  const ais=s.order.filter(p=>s.assist&&s.assist[p]);if(ais.length)s.log.push(ais.map(p=>s.names[p]).join(' and ')+(ais.length>1||s.names[ais[0]]==='You'?' are':' is')+' playing with AI Assist.');
   return s;
 }
 function playTurn(s0,id,discard,take){
@@ -442,9 +474,10 @@ function expertMove(s,id,P=EXPERT){
   for(const d of combos(h)){
     const rest=h.filter(c=>!d.includes(c));
     if(pool.length){let e=0;for(const {c,k} of byRank.values())e+=k*handScore([...rest,c]);e/=pool.length;
-      if(!best||e<best.score)best={score:e,discard:d,take:'deck'}}
-    for(const c of s.prev){const sc=handScore([...rest,c]);if(!best||sc<best.score)best={score:sc,discard:d,take:c}}
+      if(!best||e<best.score)best={score:e,discard:d,take:'deck'};if(P.info)P.info.cands.push({score:e,discard:d,take:'deck'})}
+    for(const c of s.prev){const sc=handScore([...rest,c]);if(!best||sc<best.score)best={score:sc,discard:d,take:c};if(P.info)P.info.cands.push({score:sc,discard:d,take:c})}
   }
+  const I=P.info;if(I){I.best=best.score;I.avg=pool.length?sum(pool)/pool.length:5;I.R=s.order.filter(p=>p!==id).map((p,i)=>({id:p,kn:knownOf(p),lo:atMost(R[i].d,R[i].off,pts)}))}
   if(pts<=LIMIT){
     // chance that exactly k rivals tie or beat my hand
     let pk=[1];for(const r of R){const lo=atMost(r.d,r.off,pts),q=Array(pk.length+1).fill(0);pk.forEach((x,k)=>{q[k]+=x*(1-lo);q[k+1]+=x*lo});pk=q}
@@ -452,6 +485,7 @@ function expertMove(s,id,P=EXPERT){
     // a rival holding exactly the hand that lands them on a halving number is halved when I end the round
     if(P.deny)s.order.filter(p=>p!==id).forEach((p,i)=>{const hv=nextHalf(s.totals[p]);if(!hv)return;const gap=hv-s.totals[p];if(gap<=pts)return;
       const t=gap-R[i].off;callCost+=P.deny*(t>=0&&t<R[i].d.length?R[i].d[t]:0)*hv/2});
+    if(I){I.pk=pk;I.callCost=callCost}
     if(callCost<best.score)return {t:'barney'};
   }
   return {t:'turn',discard:best.discard,take:best.take};
@@ -459,6 +493,87 @@ function expertMove(s,id,P=EXPERT){
 // Hard: Expert's play with fading memory (recall drops 20% per lap after the last one) that only plays for halving
 // when its magic number is within 15 points. In testing, a player who never plays for halving won about 11% against it.
 function hardMove(s,id){return expertMove(s,id,{...EXPERT,memory:.2,sight:15})}
+// AI Assist: the Expert computer's choice for a person's own hand, with the reasons behind it.
+// It uses only what that person could see at the table: their own hand, the discards, the deck count,
+// and the cards each player was seen picking up.
+function assistMove(s,id){
+  const info={cands:[]};const mv=expertMove(s,id,{...EXPERT,info});
+  return {mv,info,why:assistWhy(s,id,mv,info)};
+}
+function assistWhy(s,id,mv,info){
+  const h=s.hands[id],pts=sum(h),T=s.totals[id],avg=info.avg||5;
+  const L=cs=>sortHand(cs).map(label).join(' ');
+  const ptsTxt=x=>x<.5?'less than a point':'about '+Math.round(x)+' point'+(Math.round(x)===1?'':'s');
+  const pc=x=>Math.max(1,Math.min(99,Math.round(x*100)))+'%';
+  const foot='Based on the Expert computer: it counts the cards it has seen, looks one turn ahead and watches halving numbers. It sees only what you can see.';
+  const lowOdds=()=>info.pk?info.pk[0]:1;
+  if(mv.t==='barney'){
+    const b=[`<b>You’re probably lowest.</b> About ${pc(lowOdds())} that nobody ties or beats your ${pts}.`];
+    const risk=(info.R||[]).slice().sort((a,b)=>b.lo-a.lo)[0];
+    if(risk&&risk.lo>=.01){const nm=s.names[risk.id];b.push(`<b>The main risk is ${esc(nm)}.</b> They have ${s.hands[risk.id].length} card${s.hands[risk.id].length>1?'s':''}${risk.kn.length?', including the '+L(risk.kn)+' they picked up':''}: about ${pc(risk.lo)} that they’re at ${pts} or less.`)}
+    b.push(`<b>Waiting costs more.</b> Calling now costs ${ptsTxt(info.callCost)} on average (${PENALTY} for each player tied or lower). Playing on costs ${ptsTxt(info.best)}.`);
+    return {head:'Call Barney now',sub:`Your hand is ${pts}.`,bullets:b,next:'',foot};
+  }
+  const d=mv.discard,rest=h.filter(c=>!d.includes(c));
+  const fromWho=s.prevBy?(s.prevBy===id?'your':poss(s.names[s.prevBy])):'the starting';
+  const takeTxt=t=>t==='deck'?'draw from the deck':`take ${t===mv.take||s.prev.includes(t)?fromWho+' ':''}${label(t)}`;
+  const afterTxt=(r,t)=>t==='deck'?'about '+Math.round(sum(r)+avg):String(sum(r)+val(t));
+  const head=`Discard ${L(d)}, then ${takeTxt(mv.take)}`;
+  const sub=`Your hand goes from ${pts} to ${afterTxt(rest,mv.take)}`;
+  const b=[];
+  const all=combos(h),maxShed=Math.max(...all.map(sum));
+  const Hk=mv.take==='deck'?null:[...rest,mv.take],ha=Hk&&sum(Hk),hvv=Hk&&T+ha,halving=!!Hk&&HALVES.includes(hvv)&&hvv/2<T;
+  if(halving){const lows=info.cands.filter(c=>c.take!=='deck').map(c=>sum(h.filter(x=>!c.discard.includes(x)))+val(c.take));const mn=Math.min(...lows);
+    b.push(`<b>Aims for a halving.</b> If the round ends with your hand at ${ha}, you land on ${hvv} and drop to ${hvv/2}.${mn<ha?` The lowest hand you could make, ${mn}, would leave you at ${T+mn}.`:''}`)}
+  if(sum(d)===maxShed){
+    const top=h.reduce((a,c)=>val(c)>val(a)?c:a);
+    b.push(`<b>Sheds the most points.</b> ${d.length>1?'Together the '+L(d)+' are':'The '+L(d)+' is'} worth ${sum(d)}.${d.length>1&&!d.includes(top)?` The ${label(top)} alone would be ${val(top)}.`:''}`);
+  }else{
+    const big=all.find(x=>sum(x)===maxShed);
+    const kb=big.slice().sort().join(),alt=info.cands.filter(c=>c.discard.slice().sort().join()===kb).sort((a,b)=>a.score-b.score)[0];
+    const nr=assistNear(rest);
+    const ahead=!halving&&alt&&info.best>0&&alt.score-info.best>=.5?` Looking one turn ahead, this averages about ${Math.round(info.best)} points against ${Math.round(alt.score)} for discarding the ${L(big)}.`:'';
+    if(!halving)b.push(`<b>Not the biggest discard, on purpose.</b> The ${L(big)} would shed ${maxShed} now${nr?`, but keeping the ${L(nr.cards)} gives you a shot at ${nr.what} next turn (${nr.need})`:', but this leaves a better hand for next turn'}.${ahead}`);
+  }
+  const H=mv.take==='deck'?rest:[...rest,mv.take];
+  if(mv.take!=='deck'){
+    if(halving&&val(mv.take)>=avg)b.push(`<b>The ${label(mv.take)} gets you there.</b> It brings your hand to exactly ${ha}.`);
+    else if(val(mv.take)<avg)b.push(`<b>The ${label(mv.take)} beats a blind draw.</b> Cards nobody has seen yet average about ${Math.round(avg)} points.`);
+    else b.push(`<b>The ${label(mv.take)} is worth taking for what it makes</b>, even though a blind draw averages about ${Math.round(avg)}.`);
+  }else if(s.prev.length){
+    const lo=s.prev.reduce((a,c)=>val(c)<val(a)?c:a);
+    b.push(val(lo)<avg?`<b>Draw from the deck.</b> The ${label(lo)} in ${fromWho} discard is low, but looking one turn ahead a blind draw works out better.`:`<b>Draw from the deck.</b> Nothing in ${fromWho} discard helps enough: the lowest there is the ${label(lo)}, and unseen cards average about ${Math.round(avg)}.`);
+  }
+  const multi=combos(H).filter(x=>x.length>1&&(mv.take==='deck'||x.includes(mv.take))).sort((a,b)=>sum(b)-sum(a))[0];
+  if(multi)b.push(`<b>Sets up next turn.</b> ${L(sortHand(multi))} can be discarded together, ${sum(multi)} points in one go.`);
+  if(pts<=LIMIT){const risk=1-lowOdds();
+    b.push(risk>=.3?`<b>Not calling Barney yet.</b> About ${pc(risk)} that someone ties or beats your ${pts}, and each one costs you ${PENALTY}.`
+      :halving?`<b>Not calling Barney yet.</b> You’d probably win the round (about ${pc(1-risk)} safe), but that leaves you at ${T}. The halving does more.`
+      :`<b>Not calling Barney yet.</b> You’re probably lowest (about ${pc(1-risk)} safe), but by the numbers playing one more turn works out slightly better.`)}
+  else if(pts<=LIMIT+8)b.push(`<b>Not calling Barney.</b> You’re at ${pts}; you need ${LIMIT} or less.`);
+  const key=c=>c.discard.slice().sort().join()+'|'+c.take;
+  const alt=info.cands.slice().sort((a,b)=>a.score-b.score).find(c=>key(c)!==key(mv));
+  const next=alt?`Next best: discard ${L(alt.discard)}, ${takeTxt(alt.take)} (hand ${afterTxt(h.filter(c=>!alt.discard.includes(c)),alt.take)}).`:'';
+  return {head,sub,bullets:b,next,foot};
+}
+// Cards in a hand that are one card away from a combination.
+function assistNear(H){
+  const rn=r=>r===1?'an A':r===8?'an 8':r>10?'a '+'JQK'[r-11]:'a '+r;
+  let best=null;const take=(o,w)=>{if(!best||w>best.w)best={...o,w}};
+  for(let i=0;i<H.length;i++)for(let j=i+1;j<H.length;j++){
+    const a=rk(H[i]),b=rk(H[j]),lo=Math.min(a,b),hi=Math.max(a,b),w=val(H[i])+val(H[j]);
+    if(hi-lo===1){const need=[lo-1,hi+1].filter(r=>r>=1&&r<=13);take({cards:sortHand([H[i],H[j]]),what:'a run',need:need.map(rn).join(' or ')+' makes one'},w)}
+    else if(hi-lo===2)take({cards:sortHand([H[i],H[j]]),what:'a run',need:rn(lo+1)+' makes one'},w);
+  }
+  for(const x of 'SHDC'){const c=H.filter(y=>st(y)===x);if(c.length===3)take({cards:sortHand(c),what:'four of a suit',need:'one more '+{S:'spade',H:'heart',D:'diamond',C:'club'}[x]+' makes it'},sum(c)+1)}
+  return best;
+}
+// For a discard already chosen: the pickup Assist would make with it.
+function assistTake(info,pend){
+  const k=pend.slice().sort().join();let best=null;
+  for(const c of info.cands)if(c.discard.slice().sort().join()===k&&(!best||c.score<best.score))best=c;
+  return best&&best.take;
+}
 // Medium (the original computer): plays it safe.
 function mediumMove(s,id,noCall){
   const h=s.hands[id];const pts=sum(h);
@@ -630,7 +745,7 @@ function tutFinish(){
     <p class="muted">The Rules button at the top of every game has all of this.</p>
     <div class="bar"><button id="tutplay">Play vs computer</button><button class="ghost" id="tutagain">Practice again</button><button class="ghost" id="tuthome">Home</button></div>
   </div></div>`;
-  document.getElementById('tutplay').onclick=()=>{const nb=Math.min(5,Math.max(1,+store.get('barney-bots')||3));const lv=LEVELS[store.get('barney-level')]?store.get('barney-level'):'easy';store.set('barney-level',lv);startLocal(newGame([{id:'p0',name:'You'},...BOT_NAMES.slice(0,nb).map((n,i)=>({id:'p'+(i+1),name:n,bot:true}))],lv))};
+  document.getElementById('tutplay').onclick=()=>{const nb=Math.min(5,Math.max(1,+store.get('barney-bots')||3));const lv=LEVELS[store.get('barney-level')]?store.get('barney-level'):'easy';store.set('barney-level',lv);startLocal(newGame([{id:'p0',name:'You',ai:!!store.get('barney-assist')},...BOT_NAMES.slice(0,nb).map((n,i)=>({id:'p'+(i+1),name:n,bot:true}))],lv))};
   document.getElementById('tutagain').onclick=startTutorial;
   document.getElementById('tuthome').onclick=renderHome;
   document.getElementById('tutplay').focus();
@@ -674,6 +789,7 @@ function renderHome(){
       <div class="lvseg" role="radiogroup" aria-labelledby="lvlbl">${Object.keys(LEVELS).map(k=>`<button class="ghost" role="radio" data-l="${k}" aria-checked="${k===lv}">${LEVELS[k].name}</button>`).join('')}</div>
       <p class="muted lvdesc" id="lvdesc" style="margin:0">${LEVELS[lv].desc}</p>
       ${online?`<label class="teachsw"><input type="checkbox" id="teach" ${store.get('barney-teach')?'checked':''}><span><b>Teach me mode</b><br><span class="muted" style="font-size:14px">Saves each of your turns, with an optional reason, to your private space in this game, so Claude can learn how you play. Each round’s recap shows where you and Expert chose differently.</span></span></label>`:''}
+      <label class="aisw2"><input type="checkbox" id="assist" ${store.get('barney-assist')?'checked':''}><span><b>AI Assist</b><br><span class="muted" style="font-size:14px">Suggests a move every turn and explains why. Uses the same thinking as the Expert computer.</span></span></label>
       <button id="vsbots">Play vs ${nb} computer${nb>1?'s':''}</button>
       ${saved?`<button id="resume" class="ghost">Resume saved game (round ${saved.round})</button>`:''}
     </div>
@@ -688,9 +804,10 @@ function renderHome(){
   lseg.onclick=e=>{const b=e.target.closest('[data-l]');if(b)pickLv(b.dataset.l)};
   lseg.onkeydown=e=>{const d=e.key==='ArrowRight'||e.key==='ArrowDown'?1:e.key==='ArrowLeft'||e.key==='ArrowUp'?-1:0;if(!d)return;e.preventDefault();const k=keys[Math.min(keys.length-1,Math.max(0,keys.indexOf(lv)+d))];pickLv(k);lseg.querySelector(`[data-l="${k}"]`).focus()};
   const tc=document.getElementById('teach');if(tc)tc.onchange=()=>store.set('barney-teach',tc.checked);
-  go.onclick=()=>{const g=newGame([{id:'p0',name:'You'},...BOT_NAMES.slice(0,nb).map((n,i)=>({id:'p'+(i+1),name:n,bot:true}))],lv);
+  go.onclick=()=>{const g=newGame([{id:'p0',name:'You',ai:!!store.get('barney-assist')},...BOT_NAMES.slice(0,nb).map((n,i)=>({id:'p'+(i+1),name:n,bot:true}))],lv);
     if(tc&&tc.checked)g.teach={gid:Date.now().toString(36)+Math.random().toString(36).slice(2,6),n:0,moves:[]};
     startLocal(g)};
+  const as=document.getElementById('assist');as.onchange=()=>store.set('barney-assist',as.checked);
   const rs=document.getElementById('resume');if(rs)rs.onclick=()=>startLocal(saved);
   document.getElementById('learn').onclick=()=>tutIntro(0);
   if(online){
@@ -807,12 +924,14 @@ function renderLobby(){
     <p class="muted" style="margin:0">Friends open this same page, choose <b>Play online</b> and enter this code.</p>
     <button class="ghost" id="leave">Leave room</button></div>
     <div class="box"><h3>At the table (${room.players.length})</h3>
-    <ul class="plist">${room.players.map(p=>`<li>${esc(p.name)}${p.id===g.host?' <span class="muted">· host</span>':''}${p.id===me?' <span class="muted">· you</span>':''}</li>`).join('')||'<li class="muted">Nobody yet</li>'}</ul>
+    <ul class="plist">${room.players.map(p=>`<li>${esc(p.name)}${p.ai?AIB:''}${p.id===g.host?' <span class="muted">· host</span>':''}${p.id===me?' <span class="muted">· you</span>':''}</li>`).join('')||'<li class="muted">Nobody yet</li>'}</ul>
+    ${room.players.some(p=>p.id===me)?`<label class="aisw2"><input type="checkbox" id="assist" ${room.players.find(p=>p.id===me).ai?'checked':''}><span><b>My AI Assist</b><br><span class="muted" style="font-size:14px">Suggests a move every turn and explains why. Everyone sees the badge by your name, here and at the table. You can only change it before the cards are dealt.</span></span></label>`:''}
     ${host?`<button id="go" ${room.players.length<2||room.players.length>6?'disabled':''}>Deal the cards</button><span class="muted">${room.players.length<2?'Waiting for at least one more player.':'2 to 6 players.'}</span>`:'<p class="muted">Waiting for the host to deal.</p>'}
     </div></section>${rulesHTML()}`;
   document.getElementById('leave').onclick=()=>{leaveRoom();renderHome()};
   const go=document.getElementById('go');
-  if(go)go.onclick=()=>{go.disabled=true;room.game={...room.game,host:me};commit(newGame(room.players.slice(0,6).map(p=>({id:p.id,name:p.name}))))};
+  if(go)go.onclick=()=>{go.disabled=true;room.game={...room.game,host:me};commit(newGame(room.players.slice(0,6).map(p=>({id:p.id,name:p.name,ai:!!p.ai}))))};
+  const as=document.getElementById('assist');if(as)as.onchange=()=>{const p=room.players.find(x=>x.id===me);if(!p)return;as.disabled=true;db.doc('games/'+room.code+'/players/'+me).set({id:me,name:p.name,t:p.t,ai:as.checked}).catch(()=>{toast('Couldn’t change AI Assist.');as.checked=!as.checked}).finally(()=>{as.disabled=false})};
 }
 
 /* ---------- table ---------- */
@@ -833,7 +952,7 @@ function render(){
   const hand=seated?sortHand(S.hands[viewer]):[];
   const remaining=ui.pending?hand.filter(c=>!ui.pending.includes(c)):hand;
 
-  hdr.innerHTML=(mode==='online'?`<span class="tag">Room ${esc(room.code)}</span> `:'')+`<span class="tag">Round ${S.round}</span> ${mode==='local'&&S.teach?'<span class="tag teachtag">Teach me</span> ':''}${mode==='local'&&S.order.some(id=>isBot(S,id))?`<button class="ghost${ui.peek?' on':''}" id="peek" aria-pressed="${!!ui.peek}" style="min-height:36px;padding:4px 12px">${ui.peek?'Hide':'Peek'}<span class="lg"> ${ui.peek?'':'at '}computer hands</span></button> `:''}<button class="ghost" id="rulesbtn" aria-haspopup="dialog" aria-expanded="false" style="min-height:36px;padding:4px 12px"><span class="lg">📖 </span>Rules</button> <button class="ghost" id="quit" style="min-height:36px;padding:4px 12px">Leave</button>`;
+  hdr.innerHTML=(mode==='online'?`<span class="tag">Room ${esc(room.code)}</span> `:'')+`<span class="tag">Round ${S.round}</span> ${seated&&S.assist&&S.assist[viewer]&&!hidden?'<span class="tag aitag" title="AI Assist is on">AI<span class="lg2"> Assist on</span></span> ':''}${mode==='local'&&S.teach?'<span class="tag teachtag">Teach me</span> ':''}${mode==='local'&&S.order.some(id=>isBot(S,id))?`<button class="ghost${ui.peek?' on':''}" id="peek" aria-pressed="${!!ui.peek}" style="min-height:36px;padding:4px 12px">${ui.peek?'Hide':'Peek'}<span class="lg"> ${ui.peek?'':'at '}computer hands</span></button> `:''}<button class="ghost" id="rulesbtn" aria-haspopup="dialog" aria-expanded="false" style="min-height:36px;padding:4px 12px"><span class="lg">📖 </span>Rules</button> <button class="ghost" id="quit" style="min-height:36px;padding:4px 12px">Leave</button>`;
 
   const opps=S.order.filter(id=>mode==='online'||botTurn?id!==viewer:id!==cur||hidden);
   const prevName=S.prevBy?(S.prevBy===viewer?'Your discard':esc(poss(S.names[S.prevBy]))+' discard'):'Starting card';
@@ -846,6 +965,7 @@ function render(){
   else if(myTurn&&!hidden)status=ui.pending?'<span class="gold">Pick up</span> a card from the deck or the discard':'<span class="gold">Your turn.</span> Choose cards to discard';
   else if(hidden)status='Pass to <span class="gold">'+esc(S.names[cur])+'</span>';
   else status='Waiting for <span class="gold">'+esc(S.names[cur])+'</span>…';
+  if(S.status==='playing'&&cur!==viewer&&S.assist&&S.assist[cur])status+=' <span class="aistat">· playing with AI Assist</span>';
 
   // Round table: the anchor sits at the bottom and everyone else follows clockwise in turn order.
   // Everyone sees themselves at the bottom. On a shared device the table turns to whoever is playing,
@@ -857,12 +977,23 @@ function render(){
   const PAL=['#7fc8a9','#9db8ff','#ffb38a','#d9b3ff','#f7a1b5','#e6d36a'];
   const chipHTML=id=>{
     const pk=ui.peek&&isBot(S,id);const t=S.totals[id];const f=Math.min(1,t/END);const aw=awayTag(id);
-    return `<div class="seat${id===cur&&S.status==='playing'?' now':''}" style="--pc:${PAL[S.order.indexOf(id)%6]}"><span class="av" aria-hidden="true">${esc((S.names[id]||'?').trim().charAt(0).toUpperCase())}</span><div class="who"><div class="top"><b>${esc(S.names[id])}</b><span class="tot" aria-label="${t} points">${t}</span></div><div class="minis${pk?' peek':''}" role="img" aria-label="${S.hands[id].length} cards">${pk?sortHand(S.hands[id]).map(c=>cardHTML(c)).join(''):S.hands[id].map(()=>backHTML()).join('')}</div><div class="mbar"><i style="width:${(f*100).toFixed(1)}%;background:${f<.35?'#2e8b57':f<.7?'#e0b020':'#e5482f'}"></i></div>${aw?`<div class="sub">away</div>`:''}</div></div>`};
+    return `<div class="seat${id===cur&&S.status==='playing'?' now':''}" style="--pc:${PAL[S.order.indexOf(id)%6]}"><span class="av" aria-hidden="true">${esc((S.names[id]||'?').trim().charAt(0).toUpperCase())}</span><div class="who"><div class="top"><b>${esc(S.names[id])}${S.assist&&S.assist[id]?AIB:''}</b><span class="tot" aria-label="${t} points">${t}</span></div><div class="minis${pk?' peek':''}" role="img" aria-label="${S.hands[id].length} cards">${pk?sortHand(S.hands[id]).map(c=>cardHTML(c)).join(''):S.hands[id].map(()=>backHTML()).join('')}</div><div class="mbar"><i style="width:${(f*100).toFixed(1)}%;background:${f<.35?'#2e8b57':f<.7?'#e0b020':'#e5482f'}"></i></div>${aw?`<div class="sub">away</div>`:''}</div></div>`};
   const ring=S.order.map((_,i)=>S.order[(ai+i)%n]);
   const stripHTML=`<div class="strip" aria-label="Other players, in turn order after you">${(seated&&!hidden?ring.slice(1):ring).map(chipHTML).join('')}</div>`;
+  const aiOn=seated&&!hidden&&!S.tut&&!!(S.assist&&S.assist[viewer]);
+  const sug=aiOn&&myTurn?assistFor(viewer):null;
+  const sugTake=sug&&sug.mv.t==='turn'?(ui.pending?assistTake(sug.info,ui.pending):sug.mv.take):null;
+  const sugD=sug&&sug.mv.t==='turn'&&!ui.pending?sug.mv.discard:[];
+  if(!sug)ui.why=false;
+  const aiText=!sug?'':sug.mv.t==='barney'?'<b>Call Barney now.</b> Slide to call it.':!ui.pending?`Discard <b>${sugD.map(label).join(' ')}</b>, then ${sug.mv.take==='deck'?'draw from the deck':'take <b>'+esc(label(sug.mv.take))+'</b>'}.`:sugTake?(ui.pending.slice().sort().join()===sug.mv.discard.slice().sort().join()?'Now ':'With this discard, ')+(sugTake==='deck'?'draw from the deck.':'take <b>'+esc(label(sugTake))+'</b>.'):'';
+  const aiBar=sug&&aiText?`<div class="aibar"><span class="aipill">AI ASSIST</span><span class="aitx">${aiText}</span>${!ui.pending&&sug.mv.t==='turn'?'<button id="aipick">Pick <span class="lg2">these </span>for me</button>':''}<button class="ghost" id="aiwhy" aria-haspopup="dialog">Why?</button></div>`:'';
+  const W=sug&&sug.why;
+  const whyBody=W?`<p class="ws">${esc(W.sub)}</p><ul>${W.bullets.map(x=>`<li>${x}</li>`).join('')}</ul>${W.next?`<div class="wn">${esc(W.next)}</div>`:''}<p class="wf">${esc(W.foot)}</p>`:'';
+  const whyPanel=W?`<div class="panel whyp"><h3>Why this move</h3>${whyBody}</div>`:aiOn&&S.status==='playing'?`<div class="panel whyp idle"><h3>AI Assist</h3><p>On your turn you’ll see a suggested move here, and why.</p></div>`:'';
+  const whySheet=W&&ui.why?`<div class="aisheet-bg" id="aibg"></div><section class="aisheet whyp" role="dialog" aria-modal="true" aria-labelledby="aish"><div class="top"><span class="aipill" style="display:inline-flex">AI ASSIST</span><h3 id="aish">${esc(W.head)}</h3><button class="ghost" id="aiclose" style="min-height:34px;padding:2px 12px">Close</button></div>${whyBody}${!ui.pending&&sug.mv.t==='turn'?'<button id="aipick2" style="width:100%;margin-top:10px;background:var(--ai);color:#06302a">Pick these for me</button><p class="wf" style="text-align:center">You still press Discard yourself.</p>':''}</section>`:'';
   const centerHTML=`<div class="center">
-    <div class="pile"><button class="deckbtn" id="deck" ${canPick&&deckLeft?'':'disabled'} aria-label="Draw from the deck">${deckLeft?backHTML():cardHTML(null)}</button><span class="lbl">Deck · ${deckLeft}</span></div>
-    <div class="pile"><div class="fan" style="--w:${S.prev.length>3?'calc(var(--cw) * .62)':'var(--cw)'}">${S.prev.map(c=>canPick?`<button class="deckbtn" data-take="${esc(c)}" aria-label="Take ${esc(label(c))}">${cardHTML(c,'pick')}</button>`:cardHTML(c)).join('')||cardHTML(null)}</div><span class="lbl">${prevName}</span></div>
+    <div class="pile"><button class="deckbtn${sugTake==='deck'?' aisug':''}" data-ait="Draw" id="deck" ${canPick&&deckLeft?'':'disabled'} aria-label="Draw from the deck">${deckLeft?backHTML():cardHTML(null)}</button><span class="lbl">Deck · ${deckLeft}</span></div>
+    <div class="pile"><div class="fan" style="--w:${S.prev.length>3?'calc(var(--cw) * .62)':'var(--cw)'}">${S.prev.map(c=>canPick?`<button class="deckbtn${sugTake===c?' aisug':''}" data-ait="Take this" data-take="${esc(c)}" aria-label="Take ${esc(label(c))}">${cardHTML(c,'pick')}</button>`:sugTake===c?`<span class="aisw" data-ait="Take this">${cardHTML(c)}</span>`:cardHTML(c)).join('')||cardHTML(null)}</div><span class="lbl">${prevName}</span></div>
     ${ui.pending?`<div class="pile"><div class="fan" style="--w:calc(var(--cw) * .62)">${ui.pending.map(c=>cardHTML(c)).join('')}</div><span class="lbl">You’re discarding</span></div>`:''}
   </div>`;
   // The card you picked up stays marked until your next turn starts.
@@ -882,19 +1013,20 @@ function render(){
   ${seated?`<div class="me${myTurn&&!hidden?' now':''}">
     ${hidden?`<div class="cover"><p class="muted">Only ${esc(S.names[cur])} should look.</p><button id="reveal">I’m ${esc(S.names[cur])}: show my hand</button></div>`:`
     ${newCard?`<div class="took">You took <span class="s${isRed(newCard.c)?' r':''}">${esc(label(newCard.c))}</span> from ${srcLong(newCard)}</div>`:''}
-    <div class="hand${newCard?' hasnew':''}" id="hand">${remaining.map(c=>myTurn&&!ui.pending?`<button class="c-wrap deckbtn" data-c="${c}" aria-pressed="${ui.sel.includes(c)}">${cardHTML(c,ui.sel.includes(c)?'sel':'')}</button>`:newCard&&c===newCard.c?`<span class="nwrap">${cardHTML(c,'new')}<span class="ntag">NEW</span><span class="nsrc">${esc(srcShort(newCard))}</span></span>`:cardHTML(c)).join('')}</div>
+    ${aiBar}
+    <div class="hand${newCard?' hasnew':''}" id="hand">${remaining.map(c=>myTurn&&!ui.pending?`<button class="c-wrap deckbtn${sugD.includes(c)?' aisug':''}" data-ait="Suggested" data-c="${c}" aria-pressed="${ui.sel.includes(c)}">${cardHTML(c,ui.sel.includes(c)?'sel':'')}</button>`:newCard&&c===newCard.c?`<span class="nwrap">${cardHTML(c,'new')}<span class="ntag">NEW</span><span class="nsrc">${esc(srcShort(newCard))}</span></span>`:cardHTML(c)).join('')}</div>
     <div class="bar">
       <span class="pts">${mode==='local'&&humans.length>1?esc(poss(S.names[viewer]))+' hand':'Your hand'} <strong>${pts}</strong> <span class="tot">· total ${S.totals[viewer]}</span></span>
       ${halfNote(viewer,pts)}
       ${myTurn&&!ui.pending?`<button id="throw" ${k?'':'disabled'}>${k?'Discard '+k:'Discard'}</button>
-      ${pts<=LIMIT?`<div class="slide" id="barney"><span class="lbl">Slide to call Barney</span><button class="knob" aria-label="Slide to call Barney. On a keyboard, press the right arrow 4 times.">B</button></div>`:''}`:''}
+      ${pts<=LIMIT?`<div class="slide${sug&&sug.mv.t==='barney'?' aisug':''}" id="barney" data-ait="Suggested"><span class="lbl">Slide to call Barney</span><button class="knob" aria-label="Slide to call Barney. On a keyboard, press the right arrow 4 times.">B</button></div>`:''}`:''}
       ${myTurn&&ui.pending?`<button class="ghost" id="undo">Take back</button>`:''}
     </div>
     <div class="hint">${myTurn&&!ui.pending?(ui.sel.length&&!k?'That combination isn’t allowed. Try a pair, a run of 3+, or 4 or 5 of one suit.':pts<=LIMIT?'You’re at '+pts+'. Slide to call Barney, or keep playing.':'Get to '+LIMIT+' or fewer to call Barney.'):''}</div>`}
   </div>`:(mode==='local'?'':`<p class="muted" style="text-align:center">You’re watching this game.</p>`)}
   </div>
-  <aside class="gside"><div class="panel"><h3>Road to Ruin</h3>${scoreHTML()}</div><div class="panel logp"><h3>Table talk</h3><ul class="log">${S.log.map(l=>`<li>${esc(l)}</li>`).join('')}</ul></div></aside></div>
-  ${(S.history||[]).length?`<div class="panel" style="margin-top:16px"><h3>Scoreline</h3>${lineHTML()}</div>`:''}`;
+  <aside class="gside">${whyPanel}<div class="panel"><h3>Road to Ruin</h3>${scoreHTML()}</div><div class="panel logp"><h3>Table talk</h3><ul class="log">${S.log.map(l=>`<li>${esc(l)}</li>`).join('')}</ul></div></aside></div>
+  ${(S.history||[]).length?`<div class="panel" style="margin-top:16px"><h3>Scoreline</h3>${lineHTML()}</div>`:''}${whySheet}`;
 
   fitGame();if(fresh)scrollTo(0,0);
   document.getElementById('rulesbtn').onclick=()=>rulesSheet(true);
@@ -904,6 +1036,10 @@ function render(){
   const rv=document.getElementById('reveal');if(rv)rv.onclick=()=>{ui.revealed=true;render()};
   const hd=document.getElementById('hand');
   if(hd)hd.onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;const c=b.dataset.c;ui.sel=ui.sel.includes(c)?ui.sel.filter(x=>x!==c):[...ui.sel,c];render()};
+  const pickSug=()=>{if(sug&&sug.mv.t==='turn'){ui.sel=[...sug.mv.discard];ui.why=false;render()}};
+  for(const x of ['aipick','aipick2']){const b=document.getElementById(x);if(b)b.onclick=pickSug}
+  const aw=document.getElementById('aiwhy');if(aw)aw.onclick=()=>{ui.why=true;render();document.getElementById('aiclose')?.focus()};
+  for(const x of ['aiclose','aibg']){const b=document.getElementById(x);if(b)b.onclick=()=>{ui.why=false;render()}}
   const th=document.getElementById('throw');if(th)th.onclick=()=>{if(!kind(ui.sel))return;ui.pending=[...ui.sel];ui.sel=[];render()};
   const un=document.getElementById('undo');if(un)un.onclick=()=>{ui.sel=ui.pending;ui.pending=null;render()};
   const ba=document.getElementById('barney');if(ba)wireSlide(ba,()=>teachCommit(endRound(S,viewer),viewer,{t:'barney'}));
@@ -917,7 +1053,7 @@ function render(){
 function fitGame(){const h=document.querySelector('header');const bn=document.getElementById('banner');document.documentElement.style.setProperty('--hh',(h.offsetHeight+(bn&&!bn.hidden?bn.offsetHeight:0))+'px')}
 addEventListener('resize',()=>{if(S&&document.querySelector('.gmain'))fitGame()});
 function scoreHTML(){
-  return S.order.map(id=>{const t=S.totals[id];const h=nextHalf(t);return `<div class="sc"><span class="nm">${esc(S.names[id])}${mode==='online'&&id===me?' (you)':''}</span><div class="fuse">${HALVES.slice(0,3).map(x=>`<i style="left:${x/END*100}%"></i>`).join('')}<span class="cover" style="width:${100-Math.min(100,t/END*100)}%"></span></div><span class="v">${t}</span></div>`}).join('')+`<p class="muted" style="font-size:14px;margin:8px 0 0">Reach ${END} and you’re out. Ticks mark 50, 100 and 150: land on one exactly and you’re halved.</p>`;
+  return S.order.map(id=>{const t=S.totals[id];const h=nextHalf(t);return `<div class="sc"><span class="nm">${esc(S.names[id])}${S.assist&&S.assist[id]?'<span class="aib" title="Playing with AI Assist">AI</span>':''}${mode==='online'&&id===me?' (you)':''}</span><div class="fuse">${HALVES.slice(0,3).map(x=>`<i style="left:${x/END*100}%"></i>`).join('')}<span class="cover" style="width:${100-Math.min(100,t/END*100)}%"></span></div><span class="v">${t}</span></div>`}).join('')+`<p class="muted" style="font-size:14px;margin:8px 0 0">Reach ${END} and you’re out. Ticks mark 50, 100 and 150: land on one exactly and you’re halved.</p>`;
 }
 function halfNote(id,pts){
   // magic number: the hand that would land you exactly on the next halving number; only within 40 of it
@@ -947,6 +1083,8 @@ function wireSlide(el,fn){
   kn.onclick=e=>e.preventDefault();
   kn.onkeydown=e=>{if(e.key==='ArrowRight'){e.preventDefault();k++;if(k>=4)return done();kn.style.transform=`translateX(${room()*k/4}px)`}else if(e.key==='ArrowLeft'||e.key==='Escape'){k=0;kn.style.transform=''}};
 }
+const AIB='<span class="aib" title="Playing with AI Assist">AI<span class="lg2">&nbsp;ASSIST</span></span>';
+function assistFor(id){const k=S.round+':'+S.tick+':'+id+':'+S.prev.join()+':'+S.hands[id].join();if(assistFor.k!==k){assistFor.k=k;assistFor.v=assistMove(S,id)}return assistFor.v}
 function renderResult(){
   if(S.status==='playing'||!S.result){ovl.innerHTML='';return}
   const r=S.result;const caller=esc(S.names[r.caller]);
@@ -957,7 +1095,7 @@ function renderResult(){
   const ak=S.round+':'+S.status+':'+S.order.map(id=>S.totals[id]).join(',');const go=renderResult.k!==ak;renderResult.k=ak;
   ovl.innerHTML=`<div class="ov" role="dialog" aria-modal="true" aria-labelledby="rh"><div class="modal${go?' go':''}">
     <h2 id="rh">${head}</h2><p class="muted" style="margin-top:0">${over?'Final scores after round '+S.round+'. ':''}${sub}</p>
-    ${[...r.rows].sort((a,b)=>a.pts-b.pts).map(x=>{const won=x.id===r.caller&&!x.penalty;return `<div class="res${x.penalty?' penrow':x.halved?' halfrow':''}"><div>${x.penalty?'<span class="emo shake">😬</span>':x.halved?'<span class="emo dance">🎉</span>':won?'<span class="emo dance">🕺</span>':''}<b>${esc(S.names[x.id])}</b>${x.id===r.caller?' <span class="muted">· called Barney</span>':''}<div class="h">${x.hand.map(c=>cardHTML(c)).join('')}</div>${x.penalty?`<span class="stamp p">+${x.penalty} PENALTY</span> `:''}${x.halved?'<span class="stamp h">HALVED!</span>':''}</div>
+    ${[...r.rows].sort((a,b)=>a.pts-b.pts).map(x=>{const won=x.id===r.caller&&!x.penalty;return `<div class="res${x.penalty?' penrow':x.halved?' halfrow':''}"><div>${x.penalty?'<span class="emo shake">😬</span>':x.halved?'<span class="emo dance">🎉</span>':won?'<span class="emo dance">🕺</span>':''}<b>${esc(S.names[x.id])}</b>${S.assist&&S.assist[x.id]?AIB:''}${x.id===r.caller?' <span class="muted">· called Barney</span>':''}<div class="h">${x.hand.map(c=>cardHTML(c)).join('')}</div>${x.penalty?`<span class="stamp p">+${x.penalty} PENALTY</span> `:''}${x.halved?'<span class="stamp h">HALVED!</span>':''}</div>
       <div class="t"><span class="muted">hand ${x.pts}</span>${x.penalty?` <span class="pen">penalty +${x.penalty}</span>`:''}${x.add===0?' <span class="half">scores 0</span>':''}<big>${x.after}</big>${x.halved?`<span class="half">halved from ${x.after*2}</span>`:`<span class="muted">was ${x.before}</span>`}</div></div>`}).join('')}
     ${mode==='local'&&S.teach?vsHTML():''}
     ${over?`<h3 style="margin:16px 0 8px;font-size:20px;color:var(--gold)">Scoreline</h3>${lineHTML()}`:''}
