@@ -179,7 +179,7 @@ button.c{padding:0;min-height:0;border-radius:9px;font-weight:400}
 .botseg{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
 .botseg button{padding:6px 0;font-size:18px}
 .botseg button[aria-checked=true],.lvseg button[aria-checked=true]{background:var(--gold);color:#2a0710;box-shadow:none}
-.lvseg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.lvseg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
 .lvseg button{padding:6px 0;font-size:16px}
 .lvdesc{min-height:2.6em}
 .names{display:flex;flex-direction:column;gap:8px}
@@ -257,6 +257,7 @@ const clone=o=>JSON.parse(JSON.stringify(o));
 function newGame(players,level){
   const s={v:1,status:'playing',order:players.map(p=>p.id),names:{},totals:{},round:0,starter:-1,log:[],history:[]};
   if(level)s.level=level;
+  s.lv=2;   // level names as of Dec 20: an older saved game's 'hard' is today's Expert
   s.bots={};players.forEach(p=>{s.names[p.id]=p.name;s.totals[p.id]=0;if(p.bot)s.bots[p.id]=true});
   return deal(s);
 }
@@ -268,6 +269,7 @@ function deal(s0){
   s.got={};                                          // each player's latest pickup: {c, d: from the deck, by: whose throw}
   s.noDraw=0;                                        // turns in a row with nobody drawing from the deck
   s.prev=[deck.pop()];s.prevBy=null;s.dead=[];s.deck=deck;s.status='playing';s.result=null;
+  s.tick=0;s.when={[s.prev[0]]:0};   // turn count and when each card was last seen, for computers with fading memory
   s.log=['Round '+s.round+' dealt. '+s.names[s.order[s.turn]]+' goes first.'];
   return s;
 }
@@ -283,6 +285,7 @@ function playTurn(s0,id,discard,take){
   h.push(got);
   s.got=s.got||{};s.got[id]={c:got,d:take==='deck',by:take==='deck'?null:s.prevBy};
   if(s.known){const k=(s.known[id]||[]).filter(c=>!discard.includes(c));if(take!=='deck')k.push(got);s.known[id]=k}
+  s.tick=(s.tick||0)+1;s.when=s.when||{};discard.forEach(c=>s.when[c]=s.tick);if(take!=='deck')s.when['k'+got]=s.tick;
   s.dead.push(...s.prev);s.prev=discard;s.prevBy=id;
   s.noDraw=take==='deck'?0:(s.noDraw||0)+1;
   s.turn=(s.turn+1)%s.order.length;
@@ -322,10 +325,11 @@ const nextHalf=t=>HALVES.find(h=>h>t);
 /* ---------- computer players ---------- */
 const isBot=(s,id)=>!!(s&&s.bots&&s.bots[id]);
 const BOT_NAMES=['Rosie','Dex','Mabel','Otis','Pearl','Gus','Ivy'];
-const LEVELS={easy:{name:'Easy',desc:'Slips up now and then, and calls Barney too soon.'},medium:{name:'Medium',desc:'Plays it safe and calls Barney only when it’s sure.'},hard:{name:'Hard',desc:'Plans ahead, plays for halvings and calls Barney on the odds.'}};
+const LEVELS={easy:{name:'Easy',desc:'Slips up now and then, and calls Barney too soon.'},medium:{name:'Medium',desc:'Plays it safe and calls Barney only when it’s sure.'},hard:{name:'Hard',desc:'Plays like Expert, but forgets older plays and only chases halvings when they’re close.'},expert:{name:'Expert',desc:'Plays the odds on every move, chases halvings, and won’t hand you one.'}};
 function combos(h){const out=[];for(let m=1;m<(1<<h.length);m++){const d=h.filter((_,i)=>m>>i&1);if(kind(d))out.push(d)}return out}
 function botMove(s,id){
   if(s.level==='easy')return easyMove(s,id);
+  if(s.level==='expert'||(s.level==='hard'&&!s.lv))return expertMove(s,id);
   if(s.level==='hard')return hardMove(s,id);
   return mediumMove(s,id);
 }
@@ -350,19 +354,27 @@ function easyMove(s,id){
 // Hard: plans its next turn, judges a hand by what it would cost on the scoreboard (so it plays for halvings),
 // counts cards it has seen go by, and calls Barney when the odds say the expected penalty beats playing on.
 // It still sees only what a person at the table could see.
+const EXPERT={deny:.5};   // Expert settings: deny = weight on a rival's halving when deciding to call; selfHalf = count halvings from a penalty
 const ALL_CARDS=[];for(const x of 'SHDC')for(let r=1;r<=13;r++)ALL_CARDS.push(r+x);
-function hardMove(s,id){
+function expertMove(s,id,P=EXPERT){
   const n=s.order.length,tau=n<=2?6:n<=4?10:0,callRate=.5;
   const h=s.hands[id],pts=sum(h),T=s.totals[id];
-  const gone=new Set([...h,...s.dead,...s.prev]);
-  for(const p of s.order)if(p!==id)for(const c of ((s.known&&s.known[p])||[]))gone.add(c);
+  // fading memory (P.memory = recall lost per lap): the last lap is always remembered; older cards are forgotten
+  // a little more each lap, and a forgotten card stays forgotten
+  const hsh=k=>{let x=2166136261;for(let i=0;i<k.length;i++){x^=k.charCodeAt(i);x=Math.imul(x,16777619)}return (x>>>0)/4294967296};
+  const recall=key=>{if(!P.memory)return true;const t=(s.when||{})[key];if(t==null)return true;const age=Math.floor(((s.tick||0)-t)/n);return age<1||hsh(id+'|'+key+'|'+s.round+'|'+t)<1-P.memory*age};
+  const knownOf=p=>((s.known&&s.known[p])||[]).filter(c=>recall('k'+c));
+  const gone=new Set([...h,...s.dead.filter(c=>recall(c)),...s.prev]);
+  for(const p of s.order)if(p!==id)for(const c of knownOf(p))gone.add(c);
   const pool=ALL_CARDS.filter(c=>!gone.has(c));
   const hist=t=>{const a=Array(11).fill(0);for(const c of pool)a[val(c)]+=t?Math.exp(-val(c)/t):1;const z=a.reduce((x,y)=>x+y,0)||1;return a.map(x=>x/z)};
   const conv=(hh,k)=>{let d=[1];for(let i=0;i<k;i++){const m=Array(d.length+10).fill(0);d.forEach((q,a)=>{if(q)for(let v=1;v<=10;v++)m[a+v]+=q*hh[v]});d=m}return d};
   const atMost=(d,off,x)=>{let q=0;for(let t=0;t<d.length;t++)if(t+off<=x)q+=d[t];return q};
-  const cost=(t,v)=>v>0&&HALVES.includes(t+v)?(t+v)/2-t:v;
+  // halving within sight (P.sight): only plays for halving when its magic number is that close
+  const sightOK=!P.sight||(nextHalf(T)||Infinity)-T<=P.sight;
+  const cost=(t,v)=>sightOK&&v>0&&HALVES.includes(t+v)?(t+v)/2-t:v;
   const tilt=hist(tau),deckH=hist(0);
-  const R=s.order.filter(p=>p!==id).map(p=>{const kn=(s.known&&s.known[p])||[];return {d:conv(tilt,s.hands[p].length-kn.length),off:sum(kn)}});
+  const R=s.order.filter(p=>p!==id).map(p=>{const kn=knownOf(p);return {d:conv(tilt,s.hands[p].length-kn.length),off:sum(kn)}});
   let beaten=0,noCall=1;for(const r of R){beaten+=atMost(r.d,r.off,pts);noCall*=1-callRate*atMost(r.d,r.off,8)}
   const pe=s.deck.length<n?1:1-noCall;     // chance the round ends before my next turn
   const memo=new Map();
@@ -378,9 +390,20 @@ function hardMove(s,id){
       if(!best||e<best.score)best={score:e,discard:d,take:'deck'}}
     for(const c of s.prev){const sc=handScore([...rest,c]);if(!best||sc<best.score)best={score:sc,discard:d,take:c}}
   }
-  if(pts<=LIMIT&&PENALTY*beaten<best.score)return {t:'barney'};
+  if(pts<=LIMIT){
+    // chance that exactly k rivals tie or beat my hand
+    let pk=[1];for(const r of R){const lo=atMost(r.d,r.off,pts),q=Array(pk.length+1).fill(0);pk.forEach((x,k)=>{q[k]+=x*(1-lo);q[k+1]+=x*lo});pk=q}
+    let callCost=0;pk.forEach((x,k)=>{if(k)callCost+=x*(P.selfHalf?cost(T,PENALTY*k):PENALTY*k)});
+    // a rival holding exactly the hand that lands them on a halving number is halved when I end the round
+    if(P.deny)s.order.filter(p=>p!==id).forEach((p,i)=>{const hv=nextHalf(s.totals[p]);if(!hv)return;const gap=hv-s.totals[p];if(gap<=pts)return;
+      const t=gap-R[i].off;callCost+=P.deny*(t>=0&&t<R[i].d.length?R[i].d[t]:0)*hv/2});
+    if(callCost<best.score)return {t:'barney'};
+  }
   return {t:'turn',discard:best.discard,take:best.take};
 }
+// Hard: Expert's play with fading memory (recall drops 20% per lap after the last one) that only plays for halving
+// when its magic number is within 15 points. In testing, a player who never plays for halving won about 11% against it.
+function hardMove(s,id){return expertMove(s,id,{...EXPERT,memory:.2,sight:15})}
 // Medium (the original computer): plays it safe.
 function mediumMove(s,id,noCall){
   const h=s.hands[id];const pts=sum(h);
@@ -843,8 +866,8 @@ function scoreHTML(){
   return S.order.map(id=>{const t=S.totals[id];const h=nextHalf(t);return `<div class="sc"><span class="nm">${esc(S.names[id])}${mode==='online'&&id===me?' (you)':''}</span><div class="fuse">${HALVES.slice(0,3).map(x=>`<i style="left:${x/END*100}%"></i>`).join('')}<span class="cover" style="width:${100-Math.min(100,t/END*100)}%"></span></div><span class="v">${t}</span></div>`}).join('')+`<p class="muted" style="font-size:14px;margin:8px 0 0">Reach ${END} and you’re out. Ticks mark 50, 100 and 150: land on one exactly and you’re halved.</p>`;
 }
 function halfNote(id,pts){
-  // magic number: the hand that would land you exactly on the next halving number; only within 25 of it
-  const t=S.totals[id];const h=nextHalf(t);if(!h||h-t>25)return '';
+  // magic number: the hand that would land you exactly on the next halving number; only within 40 of it
+  const t=S.totals[id];const h=nextHalf(t);if(!h||h-t>40)return '';
   const need=h-t;
   return `<div class="magic"><span class="coin${pts===need?' hit':''}">${need}</span><span>A hand of <b>${need}</b> halves you to ${h/2}</span></div>`;
 }
