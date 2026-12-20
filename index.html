@@ -46,7 +46,7 @@ button.c{padding:0;min-height:0;border-radius:9px;font-weight:400}
 
 /* game night: a strip of players on top, the play mat, your hand docked below, scores at the side; sized to fit the window */
 .gn{display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:16px;align-items:start}
-.gmain{display:flex;flex-direction:column;gap:10px;height:calc(100dvh - var(--hh,72px) - 32px);min-height:500px;min-width:0}
+.gmain{display:flex;flex-direction:column;gap:10px;min-height:max(500px,calc(100dvh - var(--hh,72px) - 32px));min-width:0}
 .gside{display:flex;flex-direction:column;gap:12px;height:calc(100dvh - var(--hh,72px) - 32px);min-height:500px}
 .gside .panel{padding:14px}.gside .panel h3{font-size:18px;margin-bottom:8px}
 .gside .logp{flex:1;min-height:0;overflow:auto}
@@ -64,7 +64,7 @@ button.c{padding:0;min-height:0;border-radius:9px;font-weight:400}
 .seat .minis .c{margin-left:-7px;border-radius:3px;border-width:2px;box-shadow:1px 1px 3px #0006}
 .seat .minis.peek{--w:24px}.seat .minis.peek .c{margin-left:-5px}
 .seat .mbar{height:5px;border-radius:3px;background:#ffffff1c;overflow:hidden;margin-top:5px}.seat .mbar i{display:block;height:100%}
-.gmain .center{flex:1 1 auto;min-height:0;align-items:center;align-content:center;padding:10px;gap:14px 28px;--cw:clamp(44px,min(8vw,14vh),112px);--w:var(--cw)}
+.gmain .center{flex:1 1 auto;min-height:auto;align-items:center;align-content:center;padding:10px;gap:14px 28px;--cw:clamp(44px,min(8vw,14vh),112px);--w:var(--cw)}
 .gmain .center .deckbtn .c,.gmain .hand .deckbtn .c{--w:inherit}
 .gmain .status{margin:0;font-size:18px;min-height:0;flex:none}
 .gmain .me{margin:0;flex:none;padding:12px 14px}
@@ -76,7 +76,7 @@ button.c{padding:0;min-height:0;border-radius:9px;font-weight:400}
 @media(max-width:760px){
  .gn{display:block}
  .gside{height:auto;min-height:0;margin-top:16px}.gside .logp{max-height:260px}
- .gmain{min-height:440px;gap:8px}
+ .gmain{min-height:max(420px,calc(100dvh - var(--hh,72px) - 32px));gap:8px}
  .strip{gap:5px}
  .seat{flex-direction:column;align-items:stretch;padding:5px 6px 6px;gap:0;border-top:4px solid var(--pc)}
  .seat.now{border-color:var(--gold);border-top-color:var(--pc)}
@@ -94,6 +94,20 @@ button.c{padding:0;min-height:0;border-radius:9px;font-weight:400}
  #hdr .lg{display:none}
  #hdr button{padding:4px 9px!important;font-size:14px}#hdr .tag{padding:4px 9px;font-size:13px}
 }
+/* learn to play */
+.learn{display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap;margin-top:18px}
+.learn button{font-size:18px;padding:12px 22px;box-shadow:0 0 0 3px #fff4,0 0 22px 4px #f5b82e55}
+.gmain:has(.coach) .center{--cw:clamp(40px,min(7vw,10vh),96px)}
+.coach{background:#fff4d6;color:#2a0710;border-radius:14px;padding:10px 14px;margin-bottom:10px;font-size:15px;line-height:1.4}
+.coach p{margin:0}.coach b{color:#7a1029}
+.coach .cbar{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.coach .cbar button{min-height:38px;padding:4px 14px}
+.coach .cbar .ghost{color:#2a0710;border-color:#2a071055;background:transparent}
+.c.tgt{outline:4px solid var(--gold);outline-offset:3px;animation:tglow .9s ease-in-out infinite alternate}
+@keyframes tglow{to{outline-offset:7px;outline-color:#fff3c4}}
+.tgtb{box-shadow:0 0 0 3px #fff,0 0 18px 6px #f5b82e}
+.tlist{padding-left:20px}.tlist li{margin:6px 0}
+@media(prefers-reduced-motion:reduce){.c.tgt{animation:none}}
+@media(max-width:760px){.coach{font-size:14px;line-height:1.35;padding:8px 10px;margin-bottom:6px}.coach .cbar{margin-top:6px}.gmain:has(.coach) .center{--cw:clamp(36px,min(12vw,7vh),56px)}.gmain:has(.coach) .hand{--w:clamp(48px,min(15vw,10vh),100px)}}
 /* the card you just picked up */
 .nwrap{position:relative;display:inline-flex}
 .c.new{box-shadow:0 0 0 3px var(--gold),0 0 18px 5px #f5b82e99;transform:translateY(-8px)}
@@ -455,6 +469,7 @@ function mediumMove(s,id,noCall){
   return {t:'turn',discard:best.discard,take:best.take};
 }
 function scheduleBot(){
+  if(S&&S.tut)return tutBot();
   if(mode!=='local'||!S||S.status!=='playing'||!isBot(S,S.order[S.turn])||scheduleBot.s===S)return;
   const s=scheduleBot.s=S,id=S.order[S.turn];
   setTimeout(()=>{if(S!==s||mode!=='local')return;const a=botMove(S,id);act(a)},1200);
@@ -481,6 +496,95 @@ function cardHTML(c,cls='',attrs=''){
 }
 const backHTML=(cls='')=>`<div class="c back ${cls}"></div>`;
 
+/* ---------- learn to play: a scripted practice hand against Rosie ---------- */
+// The deal is fixed so every step works out: throw a pair, take from a throw, throw a run, draw blind,
+// take one card from a pair, then call Barney at 10. Rosie's moves are scripted, not chosen by a computer.
+const TUT={
+  you:['13S','13H','2C','3C','9D'],rosie:['12D','6H','6C','7D','10S'],start:'1H',
+  draws:['8S','4S','5H','9C'],          // top of the deck, in the order the cards are drawn
+  rosieThrows:[['12D'],['6H','6C'],['10S']],
+};
+function startTutorial(){
+  let s=newGame([{id:'you',name:'You'},{id:'rosie',name:'Rosie',bot:true}],'easy');
+  const used=new Set([...TUT.you,...TUT.rosie,TUT.start,...TUT.draws]);
+  s.hands={you:[...TUT.you],rosie:[...TUT.rosie]};s.prev=[TUT.start];s.prevBy=null;s.dead=[];
+  s.deck=[...newDeck().filter(c=>!used.has(c)),...[...TUT.draws].reverse()];
+  s.when={[TUT.start]:0};s.tut={info:true};
+  s.log=['Practice round dealt. You go first.'];
+  mode='local';S=s;ui={sel:[],pending:null,revealed:false,busy:false};scrollTo(0,0);render();
+}
+const tutSet=n=>typeof commit==='function'?commit(n):setState(n);
+function tutStep(){
+  // which step we are on, worked out from the turn count and whether you have thrown yet this turn
+  if(!S||!S.tut)return null;
+  if(S.status!=='playing')return {k:'done'};
+  if(S.order[S.turn]==='rosie')return {k:'rosie',text:'<b>Rosie’s turn.</b> Watch what she throws: next turn you can pick up one of those cards.'};
+  const t=S.tick||0,p=!!ui.pending;
+  if(t===0&&S.tut.info)return {k:'info',text:'<b>Welcome to Barney!</b> Lowest hand wins. A is 1, number cards are their number, and J, Q, K are 10, so your hand is worth 34. Each turn you throw cards away, then pick one up.',btn:'Let’s go'};
+  if(t===0&&!p)return {k:'throw',cards:['13S','13H'],text:'<b>Throw a pair.</b> You can throw one card or a set that goes together. Tap both Kings, then Throw.'};
+  if(t===0)return {k:'take',take:['1H'],text:'<b>Now pick one up:</b> the deck (a surprise) or a card from the last throw. The A♥ is worth just 1, so tap it.'};
+  if(t===2&&!p)return {k:'throw',cards:['1H','2C','3C'],text:'<b>Throw a run.</b> Three or more cards in a row is a run, in any suits. A♥ 2♣ 3♣ is a run: tap all three, then Throw.'};
+  if(t===2)return {k:'take',take:['deck'],text:'Rosie threw a Q♦, worth 10. That would push you up, so <b>draw from the deck</b> instead.'};
+  if(t===4&&!p)return {k:'throw',cards:['9D'],text:'You’re at 13. <b>Throw your highest card</b>, the 9♦.'};
+  if(t===4)return {k:'take',take:['6H','6C'],text:'Rosie threw a pair of 6s. You can take <b>any one card</b> from the last throw. Take a 6.'};
+  if(t===6)return {k:'barney',text:`You’re at 10. At ${LIMIT} or fewer you can <b>call Barney</b> instead of playing, and the round ends. Lowest scores 0, but if anyone ties or beats you, you take ${PENALTY} for each. Rosie holds 4 cards, so you’re probably lowest. <b>Slide to call Barney.</b>`};
+  return null;
+}
+function tutBot(){
+  if(!S||!S.tut||S.status!=='playing'||S.order[S.turn]!=='rosie'||tutBot.s===S)return;
+  const s=tutBot.s=S,i=Math.floor((S.tick||0)/2);
+  setTimeout(()=>{if(S!==s)return;tutSet(playTurn(S,'rosie',TUT.rosieThrows[i],'deck'))},1800);
+}
+function tutDecorate(){
+  const st=tutStep();if(!st)return;
+  document.getElementById('peek')?.remove();
+  if(st.k==='done'){
+    const nx=document.getElementById('next');if(nx){nx.textContent='Next';nx.onclick=tutFinish}
+    const hm=document.getElementById('home');if(hm){hm.textContent='Leave practice';hm.onclick=renderHome}
+    const m=ovl.querySelector('.modal');if(m&&!m.querySelector('.coach'))m.insertAdjacentHTML('afterbegin','<div class="coach" role="note">This is the recap you’ll see after every round: each hand, what it scored, and everyone’s new total.</div>');
+    return;
+  }
+  const me=app.querySelector('.gmain .me');if(!me)return;
+  me.insertAdjacentHTML('afterbegin',`<div class="coach" role="status" aria-live="polite"><p>${st.text}</p>${st.btn?`<div class="cbar"><button id="tutgo">${st.btn}</button></div>`:''}</div>`);
+  const q=document.getElementById('quit');if(q)q.textContent='Skip practice';
+  const go=document.getElementById('tutgo');if(go)go.onclick=()=>{S.tut.info=false;render()};
+  const hand=document.getElementById('hand'),th=document.getElementById('throw');
+  if(st.k==='info'||st.k==='barney'||st.k==='rosie'){
+    if(hand)hand.onclick=null;hand?.querySelectorAll('[data-c]').forEach(b=>b.disabled=true);
+    if(th)th.remove();
+  }
+  if(st.k==='throw'&&hand){
+    hand.querySelectorAll('[data-c]').forEach(b=>{if(st.cards.includes(b.dataset.c)&&!ui.sel.includes(b.dataset.c))b.querySelector('.c').classList.add('tgt')});
+    const pick=hand.onclick;
+    hand.onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;if(!st.cards.includes(b.dataset.c)&&!ui.sel.includes(b.dataset.c))return toast('Tap the glowing cards for this step.');pick(e)};
+    if(th){const same=ui.sel.length===st.cards.length&&st.cards.every(c=>ui.sel.includes(c));th.disabled=!same;if(same)th.classList.add('tgtb')}
+  }
+  if(st.k==='take'){
+    app.querySelectorAll('[data-take]').forEach(b=>{if(st.take.includes(b.dataset.take))b.querySelector('.c').classList.add('tgt');else b.disabled=true});
+    const dk=document.getElementById('deck');if(dk){if(st.take.includes('deck'))dk.querySelector('.c').classList.add('tgt');else dk.disabled=true}
+  }
+  if(st.k==='barney')document.getElementById('barney')?.classList.add('tgtb');
+}
+function tutFinish(){
+  ovl.innerHTML=`<div class="ov" role="dialog" aria-modal="true" aria-labelledby="tfh"><div class="modal">
+    <h2 id="tfh">That’s Barney!</h2>
+    <p style="margin-top:0">You just played a whole round. A few more things to know:</p>
+    <ul class="tlist">
+      <li><b>Rounds add up.</b> When anyone reaches ${END}, the game ends and the lowest total wins.</li>
+      <li><b>Land exactly on 50, 100, 150 or 200</b> and your total is cut in half. A gold coin shows the hand that would do it.</li>
+      <li><b>Other throws:</b> three or four of a kind, and 4 or 5 cards of one suit.</li>
+      <li><b>If the deck runs out</b>, the round ends and everyone adds their hand.</li>
+      <li><b>Calling too soon hurts.</b> If someone ties or beats you, it costs ${PENALTY} for each of them.</li>
+    </ul>
+    <p class="muted">The Rules button at the top of every game has all of this.</p>
+    <div class="bar"><button id="tutplay">Play vs computer</button><button class="ghost" id="tutagain">Practice again</button><button class="ghost" id="tuthome">Home</button></div>
+  </div></div>`;
+  document.getElementById('tutplay').onclick=()=>{const nb=Math.min(5,Math.max(1,+store.get('barney-bots')||3));const lv=LEVELS[store.get('barney-level')]?store.get('barney-level'):'easy';store.set('barney-level',lv);startLocal(newGame([{id:'p0',name:'You'},...BOT_NAMES.slice(0,nb).map((n,i)=>({id:'p'+(i+1),name:n,bot:true}))],lv))};
+  document.getElementById('tutagain').onclick=startTutorial;
+  document.getElementById('tuthome').onclick=renderHome;
+  document.getElementById('tutplay').focus();
+}
+
 /* ---------- home ---------- */
 function renderHome(){
   mode=null;S=null;hdr.innerHTML='';ovl.innerHTML='';rulesSheet(false);banner.hidden=true;
@@ -496,6 +600,7 @@ function renderHome(){
     <div>
       <h2>Lowest hand wins.</h2>
       <p>Throw cards each turn, pick one up, and shave your hand down. Hit ${LIMIT} points or fewer and you can call <b>Barney</b>, but only if you're sure nobody's lower.</p>
+      <div class="learn"><button id="learn">New to Barney? Learn to play</button><span class="muted">A 2-minute practice round with a coach</span></div>
     </div>
     <div class="spread" aria-hidden="true">${fan.map((c,i)=>cardHTML(c,'',`style="transform:translateX(-50%) rotate(${(i-2)*12}deg)"`)).join('')}</div>
   </section>
@@ -533,6 +638,7 @@ function renderHome(){
   lseg.onkeydown=e=>{const d=e.key==='ArrowRight'||e.key==='ArrowDown'?1:e.key==='ArrowLeft'||e.key==='ArrowUp'?-1:0;if(!d)return;e.preventDefault();const k=keys[Math.min(keys.length-1,Math.max(0,keys.indexOf(lv)+d))];pickLv(k);lseg.querySelector(`[data-l="${k}"]`).focus()};
   go.onclick=()=>startLocal(newGame([{id:'p0',name:'You'},...BOT_NAMES.slice(0,nb).map((n,i)=>({id:'p'+(i+1),name:n,bot:true}))],lv));
   const rs=document.getElementById('resume');if(rs)rs.onclick=()=>startLocal(saved);
+  document.getElementById('learn').onclick=startTutorial;
   document.getElementById('create').onclick=()=>hostRoom(newCode());
   document.getElementById('join').onclick=()=>joinRoom(document.getElementById('joincode').value.trim().toUpperCase());
   document.getElementById('joincode').onkeydown=e=>{if(e.key==='Enter')document.getElementById('join').click()};
@@ -575,7 +681,7 @@ function setState(next,prev=S){
 function act(a){
   if(mode==='local'){
     const next=apply(S,S.order[S.turn],a,true);if(!next)return;
-    if(next.status==='over')store.del('barney-local');else store.set('barney-local',next);
+    if(next.tut);else if(next.status==='over')store.del('barney-local');else store.set('barney-local',next);
     return setState(next);
   }
   if(net.role==='host')return hostApply(me,a);
@@ -872,6 +978,7 @@ function render(){
   app.querySelectorAll('[data-take]').forEach(b=>b.onclick=()=>act({t:'turn',discard:ui.pending,take:b.dataset.take}));
   app.querySelectorAll('.board').forEach(b=>b.scrollLeft=b.scrollWidth);
   renderResult();
+  tutDecorate();
   scheduleBot();
 }
 function fitGame(){const h=document.querySelector('header');const bn=document.getElementById('banner');document.documentElement.style.setProperty('--hh',(h.offsetHeight+(bn&&!bn.hidden?bn.offsetHeight:0))+'px')}
