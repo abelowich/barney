@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Barney</title>
-<meta name="claude:search" content="Barney is a card game for two to eight friends, played online with a room code or pass-and-play on one device. Each turn you discard a single card, a pair, a run or four of a suit, then draw from the deck or the last discard, aiming for the lowest hand. Call Barney at 11 points or fewer to end the round; first to 200 ends the game. Looks like a wine-red felt card table with white playing cards.">
+<meta name="claude:search" content="Barney is a card game for two to six friends, played online with a room code or pass-and-play on one device. Each turn you discard a single card, a pair, a run or four of a suit, then draw from the deck or the last discard, aiming for the lowest hand. Call Barney at 11 points or fewer to end the round; first to 200 ends the game. Looks like a wine-red felt card table with white playing cards.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
@@ -177,7 +177,7 @@ button.c{padding:0;min-height:0;border-radius:9px;font-weight:400}
 .box{background:var(--rail);border-radius:20px;padding:20px;display:flex;flex-direction:column;gap:12px}
 .box h3{font-size:24px}
 .row{display:flex;gap:8px;flex-wrap:wrap}.row>input{flex:1 1 160px}
-.botseg{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.botseg{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
 .botseg button{padding:6px 0;font-size:18px}
 .botseg button[aria-checked=true],.lvseg button[aria-checked=true]{background:var(--gold);color:#2a0710;box-shadow:none}
 .lvseg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
@@ -472,7 +472,7 @@ function renderHome(){
   mode=null;S=null;hdr.innerHTML='';ovl.innerHTML='';rulesSheet(false);
   why.open=false;const wb=document.getElementById('whybox');if(wb){wb.hidden=true;wb.innerHTML=''}
   const saved=store.get('barney-local');
-  let nb=Math.min(7,Math.max(1,+store.get('barney-bots')||3));   // how many computer players
+  let nb=Math.min(5,Math.max(1,+store.get('barney-bots')||3));   // how many computer players
   let lv=LEVELS[store.get('barney-level')]?store.get('barney-level'):'medium';
   const online=!!(db&&me);
   const fan=['1S','12H','5D','5C','7H'];
@@ -499,7 +499,7 @@ function renderHome(){
       <h3>Play vs computer</h3>
       <p class="muted" style="margin:0">Practice on your own against computer players. Nothing to set up.</p>
       <span id="botlbl" style="font-weight:600">How many computer players?</span>
-      <div class="botseg" role="radiogroup" aria-labelledby="botlbl">${[1,2,3,4,5,6,7].map(k=>`<button class="ghost" role="radio" data-n="${k}" aria-checked="${k===nb}">${k}</button>`).join('')}</div>
+      <div class="botseg" role="radiogroup" aria-labelledby="botlbl">${[1,2,3,4,5].map(k=>`<button class="ghost" role="radio" data-n="${k}" aria-checked="${k===nb}">${k}</button>`).join('')}</div>
       <span id="lvlbl" style="font-weight:600">How hard?</span>
       <div class="lvseg" role="radiogroup" aria-labelledby="lvlbl">${Object.keys(LEVELS).map(k=>`<button class="ghost" role="radio" data-l="${k}" aria-checked="${k===lv}">${LEVELS[k].name}</button>`).join('')}</div>
       <p class="muted lvdesc" id="lvdesc" style="margin:0">${LEVELS[lv].desc}</p>
@@ -512,7 +512,7 @@ function renderHome(){
   const seg=app.querySelector('.botseg'),go=document.getElementById('vsbots');
   const pickBots=k=>{nb=k;store.set('barney-bots',k);seg.querySelectorAll('[data-n]').forEach(b=>b.setAttribute('aria-checked',+b.dataset.n===k));go.textContent=`Play vs ${k} computer${k>1?'s':''}`};
   seg.onclick=e=>{const b=e.target.closest('[data-n]');if(b)pickBots(+b.dataset.n)};
-  seg.onkeydown=e=>{const d=e.key==='ArrowRight'||e.key==='ArrowDown'?1:e.key==='ArrowLeft'||e.key==='ArrowUp'?-1:0;if(!d)return;e.preventDefault();const k=Math.min(7,Math.max(1,nb+d));pickBots(k);seg.querySelector(`[data-n="${k}"]`).focus()};
+  seg.onkeydown=e=>{const d=e.key==='ArrowRight'||e.key==='ArrowDown'?1:e.key==='ArrowLeft'||e.key==='ArrowUp'?-1:0;if(!d)return;e.preventDefault();const k=Math.min(5,Math.max(1,nb+d));pickBots(k);seg.querySelector(`[data-n="${k}"]`).focus()};
   const lseg=app.querySelector('.lvseg'),keys=Object.keys(LEVELS);
   const pickLv=k=>{lv=k;store.set('barney-level',k);lseg.querySelectorAll('[data-l]').forEach(b=>b.setAttribute('aria-checked',b.dataset.l===k));document.getElementById('lvdesc').textContent=LEVELS[k].desc};
   lseg.onclick=e=>{const b=e.target.closest('[data-l]');if(b)pickLv(b.dataset.l)};
@@ -607,7 +607,11 @@ async function joinRoom(code){
     const snap=await db.doc('games/'+code).get();
     if(!snap.exists){clearTimeout(timer);toast('No room called '+code+'.');return renderHome()}
     const g=snap.data();
-    if(g.status==='lobby')await db.doc('games/'+code+'/players/'+me).set({id:me,name,t:Date.now()});
+    if(g.status==='lobby'){
+      const ps=await db.collection('games/'+code+'/players').get();
+      if(ps.docs.length>=6&&!ps.docs.some(d=>d.data().id===me)){clearTimeout(timer);toast('That room is full (6 players).');return renderHome()}
+      await db.doc('games/'+code+'/players/'+me).set({id:me,name,t:Date.now()});
+    }
   }catch(e){clearTimeout(timer);toast('Couldn’t join that room.');return renderHome()}
   store.set('barney-room',code);
   room.unsub.push(db.doc('games/'+code).onSnapshot(snap=>{
@@ -633,11 +637,11 @@ function renderLobby(){
     <button class="ghost" id="leave">Leave room</button></div>
     <div class="box"><h3>At the table (${room.players.length})</h3>
     <ul class="plist">${room.players.map(p=>`<li>${esc(p.name)}${p.id===g.host?' <span class="muted">· host</span>':''}${p.id===me?' <span class="muted">· you</span>':''}</li>`).join('')||'<li class="muted">Nobody yet</li>'}</ul>
-    ${host?`<button id="go" ${room.players.length<2||room.players.length>8?'disabled':''}>Deal the cards</button><span class="muted">${room.players.length<2?'Waiting for at least one more player.':'2 to 8 players.'}</span>`:'<p class="muted">Waiting for the host to deal.</p>'}
+    ${host?`<button id="go" ${room.players.length<2||room.players.length>6?'disabled':''}>Deal the cards</button><span class="muted">${room.players.length<2?'Waiting for at least one more player.':'2 to 6 players.'}</span>`:'<p class="muted">Waiting for the host to deal.</p>'}
     </div></section>${rulesHTML()}`;
   document.getElementById('leave').onclick=()=>{leaveRoom();renderHome()};
   const go=document.getElementById('go');
-  if(go)go.onclick=()=>{go.disabled=true;room.game={...room.game,host:me};commit(newGame(room.players.slice(0,8).map(p=>({id:p.id,name:p.name}))))};
+  if(go)go.onclick=()=>{go.disabled=true;room.game={...room.game,host:me};commit(newGame(room.players.slice(0,6).map(p=>({id:p.id,name:p.name}))))};
 }
 
 /* ---------- table ---------- */

@@ -176,7 +176,7 @@ button.c{padding:0;min-height:0;border-radius:9px;font-weight:400}
 .box{background:var(--rail);border-radius:20px;padding:20px;display:flex;flex-direction:column;gap:12px}
 .box h3{font-size:24px}
 .row{display:flex;gap:8px;flex-wrap:wrap}.row>input{flex:1 1 160px}
-.botseg{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.botseg{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
 .botseg button{padding:6px 0;font-size:18px}
 .botseg button[aria-checked=true],.lvseg button[aria-checked=true]{background:var(--gold);color:#2a0710;box-shadow:none}
 .lvseg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
@@ -464,7 +464,7 @@ const backHTML=(cls='')=>`<div class="c back ${cls}"></div>`;
 function renderHome(){
   mode=null;S=null;hdr.innerHTML='';ovl.innerHTML='';rulesSheet(false);banner.hidden=true;
   const saved=store.get('barney-local');
-  let nb=Math.min(7,Math.max(1,+store.get('barney-bots')||3));   // how many computer players
+  let nb=Math.min(5,Math.max(1,+store.get('barney-bots')||3));   // how many computer players
   let lv=LEVELS[store.get('barney-level')]?store.get('barney-level'):'medium';
   const hosted=store.get('barney-host');
   const joined=store.get('barney-room');
@@ -493,7 +493,7 @@ function renderHome(){
       <h3>Play vs computer</h3>
       <p class="muted" style="margin:0">Practice on your own against computer players. Nothing to set up.</p>
       <span id="botlbl" style="font-weight:600">How many computer players?</span>
-      <div class="botseg" role="radiogroup" aria-labelledby="botlbl">${[1,2,3,4,5,6,7].map(k=>`<button class="ghost" role="radio" data-n="${k}" aria-checked="${k===nb}">${k}</button>`).join('')}</div>
+      <div class="botseg" role="radiogroup" aria-labelledby="botlbl">${[1,2,3,4,5].map(k=>`<button class="ghost" role="radio" data-n="${k}" aria-checked="${k===nb}">${k}</button>`).join('')}</div>
       <span id="lvlbl" style="font-weight:600">How hard?</span>
       <div class="lvseg" role="radiogroup" aria-labelledby="lvlbl">${Object.keys(LEVELS).map(k=>`<button class="ghost" role="radio" data-l="${k}" aria-checked="${k===lv}">${LEVELS[k].name}</button>`).join('')}</div>
       <p class="muted lvdesc" id="lvdesc" style="margin:0">${LEVELS[lv].desc}</p>
@@ -505,7 +505,7 @@ function renderHome(){
   const seg=app.querySelector('.botseg'),go=document.getElementById('vsbots');
   const pickBots=k=>{nb=k;store.set('barney-bots',k);seg.querySelectorAll('[data-n]').forEach(b=>b.setAttribute('aria-checked',+b.dataset.n===k));go.textContent=`Play vs ${k} computer${k>1?'s':''}`};
   seg.onclick=e=>{const b=e.target.closest('[data-n]');if(b)pickBots(+b.dataset.n)};
-  seg.onkeydown=e=>{const d=e.key==='ArrowRight'||e.key==='ArrowDown'?1:e.key==='ArrowLeft'||e.key==='ArrowUp'?-1:0;if(!d)return;e.preventDefault();const k=Math.min(7,Math.max(1,nb+d));pickBots(k);seg.querySelector(`[data-n="${k}"]`).focus()};
+  seg.onkeydown=e=>{const d=e.key==='ArrowRight'||e.key==='ArrowDown'?1:e.key==='ArrowLeft'||e.key==='ArrowUp'?-1:0;if(!d)return;e.preventDefault();const k=Math.min(5,Math.max(1,nb+d));pickBots(k);seg.querySelector(`[data-n="${k}"]`).focus()};
   const lseg=app.querySelector('.lvseg'),keys=Object.keys(LEVELS);
   const pickLv=k=>{lv=k;store.set('barney-level',k);lseg.querySelectorAll('[data-l]').forEach(b=>b.setAttribute('aria-checked',b.dataset.l===k));document.getElementById('lvdesc').textContent=LEVELS[k].desc};
   lseg.onclick=e=>{const b=e.target.closest('[data-l]');if(b)pickLv(b.dataset.l)};
@@ -646,7 +646,7 @@ function onHostMsg(c,m){
     if(!S){
       const p=net.lobby.find(x=>x.id===id);
       if(p)p.name=name;
-      else{if(net.lobby.length>=8){c.send({t:'full'});return}net.lobby.push({id,name})}
+      else{if(net.lobby.length>=6){c.send({t:'full'});return}net.lobby.push({id,name})}
     }
     c.pid=id;net.conns[id]=c;net.seen[id]=Date.now();saveHost();broadcast();return;
   }
@@ -683,7 +683,7 @@ function broadcast(prev=S){
 }
 function hostStart(){
   if(net.lobby.length<2)return;
-  S=newGame(net.lobby.slice(0,8));saveHost();broadcast(null);
+  S=newGame(net.lobby.slice(0,6));saveHost();broadcast(null);
 }
 
 function joinRoom(code){
@@ -705,7 +705,7 @@ function joinRoom(code){
       if(m.t==='lobby'){net.lobby=Array.isArray(m.players)?m.players:[];S=null;render()}
       else if(m.t==='state'&&m.s)setState(m.s);
       else if(m.t==='you'&&m.id){me=String(m.id);store.set('barney-id',me);toast('Welcome back! You’re in your seat again.')}
-      else if(m.t==='full'){net.status='That room is full (8 players).';net.error=true;render()}
+      else if(m.t==='full'){net.status='That room is full (6 players).';net.error=true;render()}
     });
     c.on('close',()=>{if(peer!==p||net.hostConn!==c)return;net.status='Lost the host. Reconnecting…';render();setTimeout(connect,3000)});
   };
@@ -744,7 +744,7 @@ function renderLobby(){
     <button class="ghost" id="leave">${host?'Close room':'Leave room'}</button></div>
     <div class="box"><h3>At the table (${players.length})</h3>
     <ul class="plist">${players.map((p,i)=>`<li><span class="dot ${net.online.includes(p.id)||p.id===me&&host?'':'off'}"></span>${esc(p.name)}${i===0?' <span class="muted">· host</span>':''}${p.id===me?' <span class="muted">· you</span>':''}</li>`).join('')}</ul>
-    ${host?`<button id="go" ${players.length<2?'disabled':''}>Deal the cards</button><span class="muted">${players.length<2?'Waiting for at least one more player.':'2 to 8 players.'}</span>`:'<p class="muted">Waiting for the host to deal.</p>'}
+    ${host?`<button id="go" ${players.length<2?'disabled':''}>Deal the cards</button><span class="muted">${players.length<2?'Waiting for at least one more player.':'2 to 6 players.'}</span>`:'<p class="muted">Waiting for the host to deal.</p>'}
     </div></section>${rulesHTML()}`;
   document.getElementById('leave').onclick=leaveRoom;
   document.getElementById('copy').onclick=()=>{const i=document.getElementById('link');i.select();(navigator.clipboard?.writeText(link)||Promise.reject()).then(()=>toast('Link copied.'),()=>{try{document.execCommand('copy');toast('Link copied.')}catch(e){toast('Select the link and copy it.')}})};
