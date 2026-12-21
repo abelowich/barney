@@ -518,7 +518,7 @@ function assistWhy(s,id,mv,info){
     const risk=(info.R||[]).slice().sort((a,b)=>b.lo-a.lo)[0];
     if(risk&&risk.lo>=.01){const nm=s.names[risk.id];b.push(`<b>The main risk is ${esc(nm)}.</b> They have ${s.hands[risk.id].length} card${s.hands[risk.id].length>1?'s':''}${risk.kn.length?', including the '+L(risk.kn)+' they picked up':''}: about ${pc(risk.lo)} that they’re at ${pts} or less.`)}
     b.push(`<b>Waiting costs more.</b> Calling now costs ${ptsTxt(info.callCost)} on average (${PENALTY} for each player tied or lower). Playing on costs ${ptsTxt(info.best)}.`);
-    return {head:'Call Barney now',sub:`Your hand is ${pts}.`,bullets:b,next:'',foot};
+    return {head:'Call Barney now',sub:`Your hand is ${pts}.`,bullets:b,foot};
   }
   const d=mv.discard,rest=h.filter(c=>!d.includes(c));
   const fromWho=s.prevBy?(s.prevBy===id?'your':poss(s.names[s.prevBy])):'the starting';
@@ -557,10 +557,7 @@ function assistWhy(s,id,mv,info){
       :halving?`<b>Not calling Barney yet.</b> You’d probably win the round (about ${pc(1-risk)} safe), but that leaves you at ${T}. The halving does more.`
       :`<b>Not calling Barney yet.</b> You’re probably lowest (about ${pc(1-risk)} safe), but by the numbers playing one more turn works out slightly better.`)}
   else if(pts<=LIMIT+8)b.push(`<b>Not calling Barney.</b> You’re at ${pts}; you need ${LIMIT} or less.`);
-  const key=c=>c.discard.slice().sort().join()+'|'+c.take;
-  const alt=info.cands.slice().sort((a,b)=>a.score-b.score).find(c=>key(c)!==key(mv));
-  const next=alt?`Next best: discard ${L(alt.discard)}, ${takeTxt(alt.take)} (hand ${afterTxt(h.filter(c=>!alt.discard.includes(c)),alt.take)}).`:'';
-  return {head,sub,bullets:b,next,foot};
+  return {head,sub,bullets:b,foot};
 }
 // Cards in a hand that are one card away from a combination.
 function assistNear(H){
@@ -998,7 +995,7 @@ function render(){
   const aiText=!sug?'':sug.mv.t==='barney'?'<b>Call Barney now.</b> Slide to call it.':!ui.pending?`Discard <b>${sugD.map(label).join(' ')}</b>, then ${sug.mv.take==='deck'?'draw from the deck':'take <b>'+esc(label(sug.mv.take))+'</b>'}.`:sugTake?(ui.pending.slice().sort().join()===sug.mv.discard.slice().sort().join()?'Now ':'With this discard, ')+(sugTake==='deck'?'draw from the deck.':'take <b>'+esc(label(sugTake))+'</b>.'):'';
   const aiBar=sug&&aiText?`<div class="aibar"><span class="aipill">AI ASSIST</span><span class="aitx">${aiText}</span>${!ui.pending&&sug.mv.t==='turn'?'<button id="aipick">Pick <span class="lg2">these </span>for me</button>':''}<button class="ghost" id="aiwhy" aria-haspopup="dialog">Why?</button></div>`:'';
   const W=sug&&sug.why;
-  const whyBody=W?`<p class="ws">${esc(W.sub)}</p><ul>${W.bullets.map(x=>`<li>${x}</li>`).join('')}</ul>${W.next?`<div class="wn">${esc(W.next)}</div>`:''}<p class="wf">${esc(W.foot)}</p>`:'';
+  const whyBody=W?`<p class="ws">${esc(W.sub)}</p><ul>${W.bullets.map(x=>`<li>${x}</li>`).join('')}</ul><p class="wf">${esc(W.foot)}</p>`:'';
   const whyPanel=W?`<div class="panel whyp"><h3>Why this move</h3>${whyBody}</div>`:aiOn&&S.status==='playing'?`<div class="panel whyp idle"><h3>AI Assist</h3><p>On your turn you’ll see a suggested move here, and why.</p></div>`:'';
   const whySheet=W&&ui.why?`<div class="aisheet-bg" id="aibg"></div><section class="aisheet whyp" role="dialog" aria-modal="true" aria-labelledby="aish"><div class="top"><span class="aipill" style="display:inline-flex">AI ASSIST</span><h3 id="aish">${esc(W.head)}</h3><button class="ghost" id="aiclose" style="min-height:34px;padding:2px 12px">Close</button></div>${whyBody}${!ui.pending&&sug.mv.t==='turn'?'<button id="aipick2" style="width:100%;margin-top:10px;background:var(--ai);color:#06302a">Pick these for me</button><p class="wf" style="text-align:center">You still press Discard yourself.</p>':''}</section>`:'';
   const centerHTML=`<div class="center">
