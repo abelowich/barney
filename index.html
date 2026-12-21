@@ -286,6 +286,12 @@ details.rules summary{cursor:pointer;font-weight:800;font-size:18px;min-height:4
 .aistat{color:#a9dcd3;font-weight:600;font-size:.85em}
 @media(min-width:761px){#aiwhy{display:none}}
 @media(max-width:760px){.aibar{padding:5px 8px;gap:6px;margin-bottom:2px;flex-wrap:nowrap}.aibar .aitx{font-size:13px;line-height:1.25;flex:1 1 0}.aibar button{min-height:34px;padding:2px 10px;font-size:14px}.aipill{display:none}.gside .whyp{display:none}.aib .lg2{display:none}.gmain:has(.aibar) .hand{--w:clamp(46px,min(15vw,10.5vh),100px)}}
+.tready{font-weight:800;margin:14px 0 8px}
+.tplay{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tbig{text-align:left;padding:10px 16px;min-height:64px;line-height:1.2}.tbig small{display:block;font-size:13px;font-weight:600;margin-top:3px;opacity:.85}
+.tbig.ai{background:var(--ai);color:#06302a;box-shadow:none}
+@media(max-width:560px){.tplay{grid-template-columns:1fr}}
+@media(max-height:720px){.ov .modal:has(.tplay) h2{margin:0 0 4px}.ov .modal:has(.tplay) .tlist{font-size:14px;line-height:1.3;margin:6px 0}.ov .modal:has(.tplay) .tlist li{margin:0 0 4px}.trul{display:none}.tready{margin:8px 0 6px}.tbig{min-height:54px;padding:7px 14px}.tplay{gap:8px}}
 </style>
 </head>
 <body>
@@ -735,13 +741,17 @@ function tutFinish(){
       <li><b>If the deck runs out</b>, the round ends and everyone adds their hand.</li>
       <li><b>Calling too soon hurts.</b> If someone ties or beats you, it costs ${PENALTY} for each of them.</li>
     </ul>
-    <p class="muted">The Rules button at the top of every game has all of this.</p>
-    <div class="bar"><button id="tutplay">Play vs computer</button><button class="ghost" id="tutagain">Practice again</button><button class="ghost" id="tuthome">Home</button></div>
+    <p class="muted trul">The Rules button at the top of every game has all of this.</p>
+    <p class="tready">Ready for a real game against the computer?</p>
+    <div class="tplay"><button id="tutai" class="tbig ai">Play with AI Assist<small>A suggested move every turn, and why</small></button><button id="tutplay" class="tbig">Play on my own<small>No hints. You can turn Assist on later</small></button></div>
+    <div class="bar"><button class="ghost" id="tutagain">Practice again</button><button class="ghost" id="tuthome">Home</button></div>
   </div></div>`;
-  document.getElementById('tutplay').onclick=()=>{const nb=Math.min(5,Math.max(1,+store.get('barney-bots')||3));const lv=LEVELS[store.get('barney-level')]?store.get('barney-level'):'easy';store.set('barney-level',lv);startLocal(newGame([{id:'p0',name:'You',ai:!!store.get('barney-assist')},...BOT_NAMES.slice(0,nb).map((n,i)=>({id:'p'+(i+1),name:n,bot:true}))],lv))};
+  const tutGo=ai=>{store.set('barney-assist',ai);const nb=Math.min(5,Math.max(1,+store.get('barney-bots')||3));const lv=LEVELS[store.get('barney-level')]?store.get('barney-level'):'easy';store.set('barney-level',lv);startLocal(newGame([{id:'p0',name:'You',ai:!!store.get('barney-assist')},...BOT_NAMES.slice(0,nb).map((n,i)=>({id:'p'+(i+1),name:n,bot:true}))],lv))};
+  document.getElementById('tutai').onclick=()=>tutGo(true);
+  document.getElementById('tutplay').onclick=()=>tutGo(false);
   document.getElementById('tutagain').onclick=startTutorial;
   document.getElementById('tuthome').onclick=renderHome;
-  document.getElementById('tutplay').focus();
+  document.getElementById('tutai').focus();
 }
 
 /* ---------- home ---------- */
